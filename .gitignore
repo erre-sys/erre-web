@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+dist/
+out-tsc/
+.angular/
+coverage/
+
+# Generated API client (from openapi/inventory-api.yaml)
+src/app/api/generated/
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+.DS_Store
+
+# Local environment and secrets: never in the repo
+.env
+.env.*
+*.local
+npm-debug.log*

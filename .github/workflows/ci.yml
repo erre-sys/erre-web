@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+# Permisos mínimos: el workflow solo lee el repo, salvo donde un job pida más.
+permissions:
+  contents: read
+
+# Un push nuevo al mismo PR cancela la ejecución anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1
+
+# Base del repo: compilar, probar y escanear dependencias llegan con el esqueleto de Angular.
+jobs:
+  secretos:
+    name: secretos
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks revisa todo el historial
+      - name: gitleaks (CLI; la acción oficial exige licencia en organizaciones)
+        run: docker run --rm -v "$PWD:/repo" "$GITLEAKS_IMAGE" git /repo --redact --verbose
+
+  titulo-pr:
+    name: titulo-pr
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    steps:
+      # Con squash, el título del PR es el commit que queda en develop.
+      - uses: amannn/action-semantic-pull-request@2252a14e810aa9b85c2d560bd7070c802206ecf6 # v6.1.2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  ramas:
+    name: ramas
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Validar Gitflow
+        # El nombre de la rama lo elige quien abre el PR: va por variable de entorno,
+        # nunca interpolado en el script, para evitar inyección de comandos.
+        env:
+          RAMA: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+        run: |
+          echo "PR de '$RAMA' hacia '$DESTINO'"
+          case "$DESTINO" in
+            main)    patron='^(release|hotfix)/[a-z0-9._-]+$' ;;
+            develop) patron='^(feature|bugfix|release|hotfix)/[a-z0-9._-]+$|^dependabot/' ;;
+            *)       echo "Destino no permitido: $DESTINO"; exit 1 ;;
+          esac
+          if [[ "$RAMA" =~ $patron ]]; then
+            echo "Rama válida para $DESTINO"
+          else
+            echo "::error::La rama '$RAMA' no puede ir a '$DESTINO'. Esperado: $patron"
+            exit 1
+          fi
