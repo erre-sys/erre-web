@@ -1,0 +1,40 @@
+<p-toolbar styleClass="shell-header">
+  <ng-template #start>
+    <span class="brand">erre</span>
+  </ng-template>
+  <ng-template #end>
+    <div class="user">
+      <span class="user-name">{{ auth.username() }}</span>
+      @for (role of auth.roles(); track role) {
+        @if (role === 'ADMIN' || role === 'CAJERO' || role === 'VENDEDOR') {
+          <p-tag [value]="role" severity="secondary" />
+        }
+      }
+      <p-button
+        label="Salir"
+        icon="pi pi-sign-out"
+        [text]="true"
+        severity="secondary"
+        (onClick)="auth.logout()"
+      />
+    </div>
+  </ng-template>
+</p-toolbar>
+
+<div class="shell-body">
+  <nav class="side-nav" aria-label="Menú principal">
+    @for (item of nav; track item.link) {
+      <a
+        [routerLink]="item.link"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <i [class]="item.icon" aria-hidden="true"></i>
+        <span>{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>
