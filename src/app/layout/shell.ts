@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -13,6 +13,11 @@ interface NavItem {
   icon: string;
   link?: string;
   children?: NavItem[];
+  /**
+   * Realm roles that see the entry; all when omitted. Only hides the menu entry: the API checks the
+   * permission again on every call.
+   */
+  roles?: string[];
 }
 
 /** Realm roles shown in the header; other roles of the token are technical. */
@@ -37,7 +42,7 @@ const BUSINESS_ROLES = ['ADMIN', 'CAJERO', 'VENDEDOR'];
 export class Shell {
   protected readonly auth = inject(AuthService);
 
-  protected readonly nav: NavItem[] = [
+  private readonly allNav: NavItem[] = [
     { label: 'Inicio', icon: 'home', link: '/' },
     {
       label: 'Inventario',
@@ -46,9 +51,25 @@ export class Shell {
         { label: 'Insumos', icon: '', link: '/inventario/insumos' },
         { label: 'Categorías', icon: '', link: '/inventario/categorias' },
         { label: 'Unidades', icon: '', link: '/inventario/unidades' },
+        {
+          label: 'Proveedores',
+          icon: '',
+          link: '/inventario/proveedores',
+          roles: ['ADMIN', 'CAJERO'],
+        },
       ],
     },
   ];
+
+  /** The menu the user may see, by the roles of the token. */
+  protected readonly nav = computed(() => this.visible(this.allNav));
+
+  private visible(items: NavItem[]): NavItem[] {
+    const roles = this.auth.roles();
+    return items
+      .filter((item) => !item.roles || item.roles.some((role) => roles.includes(role)))
+      .map((item) => (item.children ? { ...item, children: this.visible(item.children) } : item));
+  }
 
   protected businessRoles(): string[] {
     return this.auth.roles().filter((role) => BUSINESS_ROLES.includes(role));

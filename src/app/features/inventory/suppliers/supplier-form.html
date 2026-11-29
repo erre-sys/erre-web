@@ -1,0 +1,133 @@
+<nz-modal
+  [nzVisible]="visible()"
+  [nzTitle]="editing() ? 'Editar proveedor' : 'Nuevo proveedor'"
+  [nzOkText]="editing() ? 'Guardar' : 'Crear'"
+  nzCancelText="Cancelar"
+  nzWidth="640px"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="submit()"
+  (nzOnCancel)="closed.emit()"
+>
+  <ng-container *nzModalContent>
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="form-row">
+        <nz-form-item class="narrow">
+          <nz-form-label nzRequired nzFor="supplier-type">Identificación</nz-form-label>
+          <nz-form-control>
+            <nz-select id="supplier-type" formControlName="identificationType">
+              @for (type of types; track type) {
+                <nz-option [nzValue]="type" [nzLabel]="typeLabels[type]" />
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item class="wide">
+          <nz-form-label nzRequired nzFor="supplier-number">Número</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('identificationNumber') ? 'error' : ''"
+            [nzErrorTip]="message('identificationNumber')"
+            [nzExtra]="numberHint() + ' Solo se revisa el formato.'"
+          >
+            <input
+              nz-input
+              id="supplier-number"
+              formControlName="identificationNumber"
+              autocomplete="off"
+            />
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="supplier-legal-name">Razón social</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('legalName') ? 'error' : ''"
+          [nzErrorTip]="message('legalName')"
+        >
+          <input nz-input id="supplier-legal-name" formControlName="legalName" autocomplete="off" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-label nzFor="supplier-trade-name">Nombre comercial</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('tradeName') ? 'error' : ''"
+          [nzErrorTip]="message('tradeName')"
+        >
+          <input nz-input id="supplier-trade-name" formControlName="tradeName" autocomplete="off" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <div class="form-row">
+        <nz-form-item class="wide">
+          <nz-form-label nzFor="supplier-contact">Contacto</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('contactName') ? 'error' : ''"
+            [nzErrorTip]="message('contactName')"
+          >
+            <input
+              nz-input
+              id="supplier-contact"
+              formControlName="contactName"
+              autocomplete="off"
+            />
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item class="wide">
+          <nz-form-label nzFor="supplier-phone">Teléfono</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('phone') ? 'error' : ''"
+            [nzErrorTip]="message('phone')"
+          >
+            <input nz-input id="supplier-phone" formControlName="phone" inputmode="tel" />
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      <div class="form-row">
+        <nz-form-item class="wide">
+          <nz-form-label nzFor="supplier-email">Correo</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('email') ? 'error' : ''"
+            [nzErrorTip]="message('email')"
+          >
+            <input nz-input id="supplier-email" formControlName="email" inputmode="email" />
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item class="narrow">
+          <nz-form-label nzRequired nzFor="supplier-credit">Días de crédito</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('creditDays') ? 'error' : ''"
+            [nzErrorTip]="message('creditDays')"
+            nzExtra="0 = contado."
+          >
+            <input nz-input id="supplier-credit" formControlName="creditDays" inputmode="numeric" />
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      <nz-form-item>
+        <nz-form-label nzFor="supplier-address">Dirección</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('address') ? 'error' : ''"
+          [nzErrorTip]="message('address')"
+        >
+          <input nz-input id="supplier-address" formControlName="address" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-label nzFor="supplier-notes">Notas</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('notes') ? 'error' : ''"
+          [nzErrorTip]="message('notes')"
+        >
+          <textarea nz-input id="supplier-notes" formControlName="notes" rows="2"></textarea>
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  </ng-container>
+</nz-modal>

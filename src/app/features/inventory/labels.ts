@@ -1,4 +1,4 @@
-import { Dimension, ItemKind } from '../../api/generated/inventory';
+import { Dimension, IdentificationType, ItemKind } from '../../api/generated/inventory';
 
 /** Spanish names of the dimensions of a unit. */
 export const DIMENSION_LABELS: Record<Dimension, string> = {
@@ -30,3 +30,20 @@ export const KIND_LABELS: Record<ItemKind, string> = {
 };
 
 export const KINDS = Object.keys(KIND_LABELS) as ItemKind[];
+
+/** Spanish names of the identification types of a supplier. */
+export const IDENTIFICATION_LABELS: Record<IdentificationType, string> = {
+  RUC: 'RUC',
+  CEDULA: 'Cédula',
+  PASSPORT: 'Pasaporte',
+};
+
+export const IDENTIFICATION_TYPES = Object.keys(IDENTIFICATION_LABELS) as IdentificationType[];
+
+/** Format of the number of each identification type (only the format, not the check digit). */
+export const IDENTIFICATION_FORMAT: Record<IdentificationType, { pattern: RegExp; hint: string }> =
+  {
+    RUC: { pattern: /^\d{13}$/, hint: '13 dígitos.' },
+    CEDULA: { pattern: /^\d{10}$/, hint: '10 dígitos.' },
+    PASSPORT: { pattern: /^[A-Za-z0-9]{1,20}$/, hint: 'Hasta 20 letras y números.' },
+  };

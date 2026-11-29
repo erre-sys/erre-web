@@ -16,7 +16,7 @@
   <nz-layout>
     <nz-sider nzTheme="light" nzWidth="220px" class="sider">
       <ul nz-menu nzMode="inline" aria-label="Menú principal">
-        @for (item of nav; track item.label) {
+        @for (item of nav(); track item.label) {
           @if (item.children) {
             <li nz-submenu [nzTitle]="item.label" [nzIcon]="item.icon" [nzOpen]="true">
               <ul>
