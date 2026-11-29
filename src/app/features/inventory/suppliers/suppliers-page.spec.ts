@@ -90,12 +90,12 @@ describe('SuppliersPage', () => {
 
   it('only the ADMIN creates and changes suppliers', async () => {
     const cashier = await render(['CAJERO']);
-    expect(cashier.nativeElement.textContent).not.toContain('Nuevo proveedor');
-    expect(cashier.nativeElement.textContent).not.toContain('Editar');
+    expect(cashier.nativeElement.querySelector('[aria-label="Nuevo proveedor"]')).toBeNull();
+    expect(cashier.nativeElement.querySelector('[aria-label="Editar"]')).toBeNull();
 
     TestBed.resetTestingModule();
     const admin = await render(['ADMIN']);
-    expect(admin.nativeElement.textContent).toContain('Nuevo proveedor');
-    expect(admin.nativeElement.textContent).toContain('Editar');
+    expect(admin.nativeElement.querySelector('[aria-label="Nuevo proveedor"]')).not.toBeNull();
+    expect(admin.nativeElement.querySelector('[aria-label="Editar"]')).not.toBeNull();
   });
 });

@@ -6,9 +6,9 @@
     </p>
   </div>
   @if (canEdit()) {
-    <button nz-button nzType="primary" (click)="openCreate()">
+    <button nz-button nzType="primary" aria-label="Nuevo proveedor" (click)="openCreate()">
       <nz-icon nzType="plus" />
-      Nuevo proveedor
+      <span class="new-label">Nuevo</span>
     </button>
   }
 </div>
@@ -66,23 +66,12 @@
     }
   </ng-template>
   <ng-template erreCell="actions" let-supplier>
-    <button nz-button nzType="link" (click)="openEdit(supplier)">Editar</button>
-    @if (supplier.active) {
-      <button
-        nz-button
-        nzType="link"
-        nzDanger
-        nz-popconfirm
-        [nzPopconfirmTitle]="'¿Desactivar «' + supplier.legalName + '»?'"
-        nzOkText="Desactivar"
-        nzCancelText="Cancelar"
-        (nzOnConfirm)="toggleActive(supplier)"
-      >
-        Desactivar
-      </button>
-    } @else {
-      <button nz-button nzType="link" (click)="toggleActive(supplier)">Activar</button>
-    }
+    <erre-row-actions
+      [name]="supplier.legalName"
+      [active]="supplier.active"
+      (edit)="openEdit(supplier)"
+      (switchActive)="toggleActive(supplier)"
+    />
   </ng-template>
 </erre-data-table>
 

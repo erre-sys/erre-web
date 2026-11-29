@@ -13,6 +13,16 @@
   z-index: 1;
 }
 
+.start {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.toggle {
+  font-size: 1.1rem;
+}
+
 .brand {
   font-size: 1.5rem;
   font-weight: 700;
@@ -36,6 +46,23 @@
 }
 
 .content {
+  min-width: 0;
   padding: 1.5rem;
   background: #f5f7f8;
+}
+
+/* On a phone: less padding, and only the icon of the user and of the exit button. */
+@media (max-width: 575px) {
+  .header {
+    padding: 0 0.75rem;
+  }
+
+  .content {
+    padding: 1rem;
+  }
+
+  .user-name,
+  .exit-label {
+    display: none;
+  }
 }

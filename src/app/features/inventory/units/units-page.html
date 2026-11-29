@@ -6,9 +6,9 @@
     </p>
   </div>
   @if (canEdit()) {
-    <button nz-button nzType="primary" (click)="openCreate()">
+    <button nz-button nzType="primary" aria-label="Nueva unidad" (click)="openCreate()">
       <nz-icon nzType="plus" />
-      Nueva unidad
+      <span class="new-label">Nueva</span>
     </button>
   }
 </div>
@@ -71,25 +71,13 @@
     }
   </ng-template>
   <ng-template erreCell="actions" let-unit>
-    <button nz-button nzType="link" (click)="openEdit(unit)">Editar</button>
-    @if (unit.active) {
-      <button
-        nz-button
-        nzType="link"
-        nzDanger
-        nz-popconfirm
-        [nzPopconfirmTitle]="
-          '¿Desactivar «' + unit.name + '»? No se podrá usar en registros nuevos.'
-        "
-        nzOkText="Desactivar"
-        nzCancelText="Cancelar"
-        (nzOnConfirm)="toggleActive(unit)"
-      >
-        Desactivar
-      </button>
-    } @else {
-      <button nz-button nzType="link" (click)="toggleActive(unit)">Activar</button>
-    }
+    <erre-row-actions
+      [name]="unit.name"
+      [active]="unit.active"
+      warning="No se podrá usar en registros nuevos."
+      (edit)="openEdit(unit)"
+      (switchActive)="toggleActive(unit)"
+    />
   </ng-template>
 </erre-data-table>
 
