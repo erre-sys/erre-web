@@ -1,4 +1,10 @@
-import { Dimension, IdentificationType, ItemKind } from '../../api/generated/inventory';
+import {
+  Dimension,
+  IdentificationType,
+  ItemKind,
+  MovementType,
+  PurchaseStatus,
+} from '../../api/generated/inventory';
 
 /** Spanish names of the dimensions of a unit. */
 export const DIMENSION_LABELS: Record<Dimension, string> = {
@@ -47,3 +53,24 @@ export const IDENTIFICATION_FORMAT: Record<IdentificationType, { pattern: RegExp
     CEDULA: { pattern: /^\d{10}$/, hint: '10 dígitos.' },
     PASSPORT: { pattern: /^[A-Za-z0-9]{1,20}$/, hint: 'Hasta 20 letras y números.' },
   };
+
+/** Spanish names of the states of a purchase, and the color of their tag. */
+export const PURCHASE_STATUS: Record<PurchaseStatus, { label: string; color: string }> = {
+  DRAFT: { label: 'Borrador', color: 'default' },
+  CONFIRMED: { label: 'Confirmada', color: 'green' },
+  VOIDED: { label: 'Anulada', color: 'red' },
+};
+
+/** Spanish names of the kinds of movement of the kardex. */
+export const MOVEMENT_LABELS: Record<MovementType, string> = {
+  PURCHASE: 'Compra',
+  PURCHASE_VOID: 'Compra anulada',
+  CONSUMPTION: 'Consumo',
+  WASTE: 'Merma',
+  ADJUSTMENT: 'Ajuste',
+  PRODUCTION_INPUT: 'Consumo en producción',
+  PRODUCTION_OUTPUT: 'Producción',
+};
+
+/** VAT rates offered in a purchase line; any other can be typed. */
+export const VAT_RATES = ['15', '5', '0'];

@@ -1,0 +1,87 @@
+<div class="page-header">
+  <div>
+    <h1>Compras</h1>
+    <p class="subtitle">
+      Un borrador se puede corregir; al confirmarlo entra el stock y se recalcula el costo promedio
+      de cada insumo.
+    </p>
+  </div>
+  @if (canCreate()) {
+    <a nz-button nzType="primary" routerLink="/inventario/compras/nueva" aria-label="Nueva compra">
+      <nz-icon nzType="plus" />
+      <span class="new-label">Nueva</span>
+    </a>
+  }
+</div>
+
+<div class="toolbar">
+  <nz-select
+    class="filter"
+    nzPlaceHolder="Estado"
+    nzAllowClear
+    aria-label="Estado"
+    [(ngModel)]="statusFilter"
+    (ngModelChange)="list.filter({ status: $event ?? undefined })"
+  >
+    @for (item of statuses; track item) {
+      <nz-option [nzValue]="item" [nzLabel]="statusLabel(item)" />
+    }
+  </nz-select>
+  <nz-select
+    class="filter-wide"
+    nzPlaceHolder="Proveedor"
+    nzAllowClear
+    nzShowSearch
+    aria-label="Proveedor"
+    [(ngModel)]="supplierFilter"
+    (ngModelChange)="list.filter({ supplier: $event ?? undefined })"
+  >
+    @for (item of suppliers(); track item.id) {
+      <nz-option [nzValue]="item.id" [nzLabel]="item.legalName" />
+    }
+  </nz-select>
+  <input
+    nz-input
+    type="date"
+    class="filter"
+    aria-label="Desde"
+    [(ngModel)]="from"
+    (ngModelChange)="list.filter({ from: $event || undefined })"
+  />
+  <input
+    nz-input
+    type="date"
+    class="filter"
+    aria-label="Hasta"
+    [(ngModel)]="to"
+    (ngModelChange)="list.filter({ to: $event || undefined })"
+  />
+  <button nz-button nz-tooltip nzTooltipTitle="Recargar" (click)="list.reload()">
+    <nz-icon nzType="reload" />
+  </button>
+</div>
+
+<erre-data-table
+  [list]="list"
+  [columns]="columns"
+  [trackBy]="id"
+  [inactive]="inactive"
+  totalLabel="compras"
+  noResult="No hay compras con esos filtros"
+>
+  <ng-template erreCell="status" let-purchase>
+    <nz-tag [nzColor]="status(purchase).color">{{ status(purchase).label }}</nz-tag>
+  </ng-template>
+  <ng-template erreCell="actions" let-purchase>
+    <a
+      nz-button
+      nzType="text"
+      nz-tooltip
+      [nzTooltipTitle]="purchase.status === 'DRAFT' && canCreate() ? 'Editar' : 'Ver'"
+      [attr.aria-label]="purchase.status === 'DRAFT' && canCreate() ? 'Editar' : 'Ver'"
+      [routerLink]="['/inventario/compras', purchase.id]"
+    >
+      <nz-icon [nzType]="purchase.status === 'DRAFT' && canCreate() ? 'edit' : 'eye'" />
+    </a>
+  </ng-template>
+</erre-data-table>
