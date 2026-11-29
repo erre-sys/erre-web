@@ -73,8 +73,8 @@ jobs:
 
   publicar-imagen:
     name: publicar-imagen
-    # Solo al llegar a develop o main, y solo si pasaron las pruebas y los escaneos.
-    if: github.event_name == 'push'
+    # En los PR construye y escanea la imagen, para ver los problemas antes del merge.
+    # Publica solo al llegar a develop o main, y solo si pasaron las pruebas y los escaneos.
     needs: [compilar-y-probar, secretos, dependencias]
     runs-on: ubuntu-24.04
     permissions:
@@ -102,6 +102,7 @@ jobs:
       - name: Trivy sobre la imagen (no se publica si hay vulnerabilidades altas o críticas corregibles)
         run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGEN:$TAG"
       - name: Publicar en GHCR
+        if: github.event_name == 'push'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -109,6 +110,7 @@ jobs:
           docker push "$IMAGEN:$TAG"
           echo "DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGEN:$TAG" | cut -d@ -f2)" >> "$GITHUB_ENV"
       - name: Atestación de origen (quién y desde qué commit se construyó)
+        if: github.event_name == 'push'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ env.IMAGEN }}

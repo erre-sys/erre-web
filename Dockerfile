@@ -10,7 +10,13 @@ COPY . .
 RUN npm run build
 
 # --- Etapa 2: servir. Solo nginx sin privilegios (usuario 101, puerto 8080) y los estáticos. ---
-FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+# mainline: la rama estable de la imagen se quedó en nginx 1.30.6 con CVE críticos sin reconstruir;
+# mainline (1.31.x) ya trae las correcciones. nginx recomienda mainline también para producción.
+FROM nginxinc/nginx-unprivileged:mainline-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+# Parches de Alpine publicados después de la imagen base (curl, zlib, musl…). nginx no se toca:
+# viene del repositorio de nginx.org, que la imagen no deja configurado.
+USER root
+RUN apk upgrade --no-cache
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=construccion /construccion/dist/erre-web/browser /usr/share/nginx/html
 # config.json lo monta el cluster (ConfigMap); el de la imagen es el de desarrollo local
