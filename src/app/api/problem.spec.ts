@@ -30,3 +30,26 @@ describe('problemMessage', () => {
     expect(problemMessage(new Error('boom'))).toBe('Ocurrió un error inesperado.');
   });
 });
+
+describe('problemFieldErrors and problemCode', () => {
+  it('reads the code and the first message of each field', async () => {
+    const { problemCode, problemFieldErrors } = await import('./problem');
+    const error = new HttpErrorResponse({
+      status: 400,
+      error: {
+        title: 'Datos no válidos',
+        status: 400,
+        code: 'VALIDATION_FAILED',
+        errors: [
+          { field: 'code', message: 'Primero' },
+          { field: 'code', message: 'Segundo' },
+          { field: 'name', message: 'Es obligatorio.' },
+        ],
+      },
+    });
+
+    expect(problemCode(error)).toBe('VALIDATION_FAILED');
+    expect(problemFieldErrors(error)).toEqual({ code: 'Primero', name: 'Es obligatorio.' });
+    expect(problemFieldErrors(new Error('x'))).toEqual({});
+  });
+});

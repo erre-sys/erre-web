@@ -11,6 +11,12 @@ export const routes: Routes = [
         title: 'Inicio · erre',
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
+      {
+        path: 'inventario/unidades',
+        title: 'Unidades · erre',
+        loadComponent: () =>
+          import('./features/inventory/units/units-page').then((m) => m.UnitsPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

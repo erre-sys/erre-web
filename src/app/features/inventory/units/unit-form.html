@@ -1,0 +1,62 @@
+<nz-modal
+  [nzVisible]="visible()"
+  [nzTitle]="editing() ? 'Editar unidad' : 'Nueva unidad'"
+  [nzOkText]="editing() ? 'Guardar' : 'Crear'"
+  nzCancelText="Cancelar"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="submit()"
+  (nzOnCancel)="closed.emit()"
+>
+  <ng-container *nzModalContent>
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="submit()">
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="code">Código</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('code') ? 'error' : ''"
+          [nzErrorTip]="message('code')"
+          nzExtra="No se puede cambiar después. Ej.: saco50, porcion180"
+        >
+          <input nz-input id="code" formControlName="code" autocomplete="off" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="name">Nombre</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('name') ? 'error' : ''"
+          [nzErrorTip]="message('name')"
+        >
+          <input nz-input id="name" formControlName="name" autocomplete="off" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="dimension">Dimensión</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('dimension') ? 'error' : ''"
+          [nzErrorTip]="message('dimension')"
+        >
+          <nz-select id="dimension" formControlName="dimension" nzPlaceHolder="Elige una">
+            @for (dimension of dimensions; track dimension) {
+              <nz-option [nzValue]="dimension" [nzLabel]="labels[dimension]" />
+            }
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="baseFactor">Factor a la unidad base</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('baseFactor') ? 'error' : ''"
+          [nzErrorTip]="message('baseFactor')"
+          [nzExtra]="factorHint()"
+        >
+          <input nz-input id="baseFactor" formControlName="baseFactor" inputmode="decimal" />
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  </ng-container>
+</nz-modal>

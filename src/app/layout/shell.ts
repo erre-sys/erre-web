@@ -7,11 +7,12 @@ import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { AuthService } from '../core/auth/auth.service';
 
-/** Navigation entries of the side menu. */
+/** Entry of the side menu: a screen, or a group of screens. */
 interface NavItem {
   label: string;
   icon: string;
-  link: string;
+  link?: string;
+  children?: NavItem[];
 }
 
 /** Realm roles shown in the header; other roles of the token are technical. */
@@ -36,7 +37,14 @@ const BUSINESS_ROLES = ['ADMIN', 'CAJERO', 'VENDEDOR'];
 export class Shell {
   protected readonly auth = inject(AuthService);
 
-  protected readonly nav: NavItem[] = [{ label: 'Inicio', icon: 'home', link: '/' }];
+  protected readonly nav: NavItem[] = [
+    { label: 'Inicio', icon: 'home', link: '/' },
+    {
+      label: 'Inventario',
+      icon: 'inbox',
+      children: [{ label: 'Unidades', icon: '', link: '/inventario/unidades' }],
+    },
+  ];
 
   protected businessRoles(): string[] {
     return this.auth.roles().filter((role) => BUSINESS_ROLES.includes(role));
