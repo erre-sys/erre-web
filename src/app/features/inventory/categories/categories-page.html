@@ -1,0 +1,96 @@
+<div class="page-header">
+  <div>
+    <h1>Categorías de insumos</h1>
+    <p class="subtitle">Agrupan los insumos, como en la hoja de costeo: Vegetales, Abarrotes…</p>
+  </div>
+  @if (canEdit()) {
+    <button nz-button nzType="primary" (click)="open(null)">
+      <nz-icon nzType="plus" />
+      Nueva categoría
+    </button>
+  }
+</div>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+<nz-table
+  #table
+  [nzData]="categories()"
+  [nzLoading]="loading()"
+  [nzShowPagination]="false"
+  [nzPageSize]="1000"
+  nzNoResult="Todavía no hay categorías"
+>
+  <thead>
+    <tr>
+      <th>Nombre</th>
+      <th>Estado</th>
+      @if (canEdit()) {
+        <th nzAlign="right">Acciones</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (category of table.data; track category.id) {
+      <tr [class.inactive]="!category.active">
+        <td>{{ category.name }}</td>
+        <td>
+          @if (category.active) {
+            <nz-tag nzColor="green">Activa</nz-tag>
+          } @else {
+            <nz-tag>Inactiva</nz-tag>
+          }
+        </td>
+        @if (canEdit()) {
+          <td nzAlign="right" class="actions">
+            <button nz-button nzType="link" (click)="open(category)">Editar</button>
+            @if (category.active) {
+              <button
+                nz-button
+                nzType="link"
+                nzDanger
+                nz-popconfirm
+                [nzPopconfirmTitle]="
+                  '¿Desactivar «' + category.name + '»? Sus insumos la conservan.'
+                "
+                nzOkText="Desactivar"
+                nzCancelText="Cancelar"
+                (nzOnConfirm)="toggleActive(category)"
+              >
+                Desactivar
+              </button>
+            } @else {
+              <button nz-button nzType="link" (click)="toggleActive(category)">Activar</button>
+            }
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</nz-table>
+
+<nz-modal
+  [nzVisible]="formVisible()"
+  [nzTitle]="editing() ? 'Editar categoría' : 'Nueva categoría'"
+  [nzOkText]="editing() ? 'Guardar' : 'Crear'"
+  nzCancelText="Cancelar"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="save()"
+  (nzOnCancel)="formVisible.set(false)"
+>
+  <ng-container *nzModalContent>
+    @if (formError()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="formError()" />
+    }
+    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="save()">
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="category-name">Nombre</nz-form-label>
+        <nz-form-control [nzValidateStatus]="nameError() ? 'error' : ''" [nzErrorTip]="nameError()">
+          <input nz-input id="category-name" formControlName="name" autocomplete="off" />
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  </ng-container>
+</nz-modal>

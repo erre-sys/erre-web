@@ -15,8 +15,75 @@ h1 {
   margin-bottom: 1rem;
 }
 
-// Selected entry of the side menu: a light tint of the primary color
-.ant-menu-light .ant-menu-item-selected,
-.ant-menu-light .ant-menu-item-selected:hover {
-  background-color: #e6f2f1;
+// NG-ZORRO derives the lightest tints of the primary color (selected menu entry, hovers) by
+// mixing, and for a dark teal they come out gray. Set them by hand; `html:root` outranks the
+// `:root` block the theme writes at runtime.
+html:root {
+  --ant-primary-1: #e6f2f1;
+  --ant-primary-2: #c9e4e1;
+}
+
+// Shared layout of the list screens
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  h1 {
+    margin-bottom: 0.25rem;
+  }
+}
+
+.subtitle {
+  margin: 0;
+  color: rgb(0 0 0 / 55%);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.error {
+  color: var(--ant-error-color);
+}
+
+tr.inactive td {
+  color: rgb(0 0 0 / 45%);
+}
+
+td.actions {
+  white-space: nowrap;
+}
+
+.search {
+  width: 18rem;
+}
+
+.filter {
+  width: 10rem;
+}
+
+.filter-wide {
+  width: 14rem;
+}
+
+.hint {
+  margin-left: 0.5rem;
+  color: rgb(0 0 0 / 45%);
+  font-size: 0.85em;
+}
+
+.measure {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+h3.history {
+  margin-top: 1.5rem;
 }
