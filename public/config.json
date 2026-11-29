@@ -1,0 +1,9 @@
+{
+  "auth": {
+    "issuer": "https://auth.dev.erre.cloud/realms/erre",
+    "clientId": "erre-web"
+  },
+  "api": {
+    "inventory": "/api/v1/inventario"
+  }
+}

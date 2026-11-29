@@ -1,0 +1,12 @@
+// Ant Design with CSS variables, so the theme (colors) can change per business at runtime
+@use 'ng-zorro-antd/ng-zorro-antd.variable.min.css';
+
+body {
+  margin: 0;
+}
+
+h1 {
+  margin: 0 0 1.25rem;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
