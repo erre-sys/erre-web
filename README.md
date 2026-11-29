@@ -1,6 +1,6 @@
 # erre-web
 
-Aplicación web (backoffice ERP) de **erre**: la interfaz del personal del negocio para inventario, compras, recetas y ventas. Es una SPA en **Angular** con **PrimeNG**, que inicia sesión con **Keycloak** (realm `erre`, client `erre-web`) y consume las APIs de los microservicios.
+Aplicación web (backoffice ERP) de **erre**: la interfaz del personal del negocio para inventario, compras, recetas y ventas. Es una SPA en **Angular** con **NG-ZORRO** (Ant Design, MIT), que inicia sesión con **Keycloak** (realm `erre`, client `erre-web`) y consume las APIs de los microservicios.
 
 Diseño: discovery del sistema nuevo y ADR en `erre-infra`.
 
@@ -38,7 +38,7 @@ El login es el de Keycloak. El client `erre-web` debe aceptar `http://localhost:
 - **Configuración en tiempo de ejecución** (`public/config.json`): emisor de Keycloak, client y rutas de las APIs. Se lee antes de arrancar; la misma imagen sirve para cualquier entorno o negocio, solo cambia este archivo.
 - **Login**: OIDC con _authorization code_ y PKCE (`angular-oauth2-oidc`). El token solo se envía a las APIs de erre.
 - **Contrato del API**: `openapi/inventory-api.yaml` es copia del contrato de `erre-inventario`. Los **tipos** de TypeScript se generan desde él (`@hey-api/openapi-ts`) y nunca se editan a mano; las llamadas son servicios de Angular con `HttpClient`.
-- **Tema**: PrimeNG con un preset propio sobre Aura (`src/app/core/theme`), en español.
+- **Componentes y tema**: NG-ZORRO (Ant Design, licencia MIT) con variables CSS, colores propios (`src/app/core/theme`) y textos en español. Los íconos se registran explícitamente: solo los usados van al bundle y ninguno se baja de un CDN.
 
 ## Flujo de trabajo
 

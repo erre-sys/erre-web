@@ -14,8 +14,8 @@ updates:
     groups:
       angular:
         patterns: ['@angular/*', '@angular-devkit/*', 'angular-eslint', '@angular-eslint/*']
-      primeng:
-        patterns: ['primeng', '@primeuix/*', 'primeicons']
+      ng-zorro:
+        patterns: ['ng-zorro-antd', '@ant-design/*']
 
   - package-ecosystem: github-actions
     directory: /

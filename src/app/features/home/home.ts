@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
-import { CardModule } from 'primeng/card';
-import { MessageModule } from 'primeng/message';
-import { SkeletonModule } from 'primeng/skeleton';
+import { NzAlertModule } from 'ng-zorro-antd/alert';
+import { NzCardModule } from 'ng-zorro-antd/card';
+import { NzSkeletonModule } from 'ng-zorro-antd/skeleton';
 import { UnitsApi } from '../../api/inventory/units-api';
 import { problemMessage } from '../../api/problem';
 import { AuthService } from '../../core/auth/auth.service';
@@ -13,7 +13,7 @@ type ApiStatus =
 /** Landing screen: greets the user and checks the inventory API with their token. */
 @Component({
   selector: 'erre-home',
-  imports: [CardModule, MessageModule, SkeletonModule],
+  imports: [NzCardModule, NzAlertModule, NzSkeletonModule],
   templateUrl: './home.html',
 })
 export class Home {

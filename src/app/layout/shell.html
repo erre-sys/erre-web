@@ -1,40 +1,38 @@
-<p-toolbar styleClass="shell-header">
-  <ng-template #start>
+<nz-layout class="shell">
+  <nz-header class="header">
     <span class="brand">erre</span>
-  </ng-template>
-  <ng-template #end>
     <div class="user">
+      <nz-icon nzType="user" />
       <span class="user-name">{{ auth.username() }}</span>
-      @for (role of auth.roles(); track role) {
-        @if (role === 'ADMIN' || role === 'CAJERO' || role === 'VENDEDOR') {
-          <p-tag [value]="role" severity="secondary" />
-        }
+      @for (role of businessRoles(); track role) {
+        <nz-tag nzColor="cyan">{{ role }}</nz-tag>
       }
-      <p-button
-        label="Salir"
-        icon="pi pi-sign-out"
-        [text]="true"
-        severity="secondary"
-        (onClick)="auth.logout()"
-      />
+      <button nz-button nzType="text" (click)="auth.logout()">
+        <nz-icon nzType="logout" />
+        Salir
+      </button>
     </div>
-  </ng-template>
-</p-toolbar>
-
-<div class="shell-body">
-  <nav class="side-nav" aria-label="Menú principal">
-    @for (item of nav; track item.link) {
-      <a
-        [routerLink]="item.link"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-      >
-        <i [class]="item.icon" aria-hidden="true"></i>
-        <span>{{ item.label }}</span>
-      </a>
-    }
-  </nav>
-  <main class="content">
-    <router-outlet />
-  </main>
-</div>
+  </nz-header>
+  <nz-layout>
+    <nz-sider nzTheme="light" nzWidth="220px" class="sider">
+      <ul nz-menu nzMode="inline" aria-label="Menú principal">
+        @for (item of nav; track item.link) {
+          <li
+            nz-menu-item
+            [routerLink]="item.link"
+            routerLinkActive
+            #active="routerLinkActive"
+            [routerLinkActiveOptions]="{ exact: true }"
+            [nzSelected]="active.isActive"
+          >
+            <nz-icon [nzType]="item.icon" />
+            <span>{{ item.label }}</span>
+          </li>
+        }
+      </ul>
+    </nz-sider>
+    <nz-content class="content">
+      <router-outlet />
+    </nz-content>
+  </nz-layout>
+</nz-layout>

@@ -1,19 +1,21 @@
 <h1>Hola, {{ auth.username() }}</h1>
 
-<p-card header="Conexión con el inventario">
+<nz-card nzTitle="Conexión con el inventario">
   @switch (status().state) {
     @case ('loading') {
-      <p-skeleton width="12rem" />
+      <nz-skeleton [nzActive]="true" [nzParagraph]="false" />
     }
     @case ('ok') {
       @let ok = $any(status());
-      <p-message severity="success" icon="pi pi-check-circle">
-        El inventario responde: hay {{ ok.units }} unidades de medida.
-      </p-message>
+      <nz-alert
+        nzType="success"
+        nzShowIcon
+        [nzMessage]="'El inventario responde: hay ' + ok.units + ' unidades de medida.'"
+      />
     }
     @case ('error') {
       @let failed = $any(status());
-      <p-message severity="error" icon="pi pi-times-circle">{{ failed.message }}</p-message>
+      <nz-alert nzType="error" nzShowIcon [nzMessage]="failed.message" />
     }
   }
-</p-card>
+</nz-card>

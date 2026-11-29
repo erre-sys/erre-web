@@ -1,19 +1,8 @@
-@use 'primeicons/primeicons.css';
-
-html {
-  font-size: 15px;
-}
+// Ant Design with CSS variables, so the theme (colors) can change per business at runtime
+@use 'ng-zorro-antd/ng-zorro-antd.variable.min.css';
 
 body {
   margin: 0;
-  font-family:
-    Inter,
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  color: var(--p-text-color);
 }
 
 h1 {
