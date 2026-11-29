@@ -1,5 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -7,22 +6,19 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzTableModule, NzTableQueryParams } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
-import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
-import { Item, ItemCategory, ItemKind, ItemPage, Unit } from '../../../api/generated/inventory';
+import { Item, ItemCategory, ItemKind, Unit } from '../../../api/generated/inventory';
 import { CategoriesApi } from '../../../api/inventory/categories-api';
 import { ItemQuery, ItemsApi } from '../../../api/inventory/items-api';
 import { UnitsApi } from '../../../api/inventory/units-api';
 import { problemMessage } from '../../../api/problem';
 import { AuthService } from '../../../core/auth/auth.service';
+import { CellDef, Column, DataTable } from '../../../shared/list/data-table';
+import { pagedList } from '../../../shared/list/paged-list';
 import { DIMENSION_BASE_LABEL, KIND_LABELS, KINDS } from '../labels';
 import { ItemForm } from './item-form';
 import { YieldsDrawer } from './yields-drawer';
-
-const PAGE_SIZE = 20;
-const SORTABLE = ['name', 'kind'];
 
 /**
  * Items: everything that is stocked. Paginated list with filters; the ADMIN creates, changes,
@@ -32,7 +28,6 @@ const SORTABLE = ['name', 'kind'];
   selector: 'erre-items-page',
   imports: [
     FormsModule,
-    NzTableModule,
     NzInputModule,
     NzSelectModule,
     NzButtonModule,
@@ -40,6 +35,8 @@ const SORTABLE = ['name', 'kind'];
     NzTagModule,
     NzPopconfirmModule,
     NzTooltipModule,
+    DataTable,
+    CellDef,
     ItemForm,
     YieldsDrawer,
   ],
@@ -53,12 +50,37 @@ export class ItemsPage {
   protected readonly canEdit = computed(() => this.auth.hasRole('ADMIN'));
   protected readonly kinds = KINDS;
   protected readonly kindLabels = KIND_LABELS;
-  protected readonly baseLabel = DIMENSION_BASE_LABEL;
 
-  protected readonly query = signal<ItemQuery>({ page: 0, size: PAGE_SIZE, sort: 'name,asc' });
-  protected readonly page = signal<ItemPage | null>(null);
-  protected readonly loading = signal(true);
-  protected readonly error = signal('');
+  protected readonly list = pagedList(
+    (query: ItemQuery) => this.api.list(query),
+    { sort: 'name,asc', active: true },
+    ['name', 'kind'],
+  );
+
+  protected readonly columns = computed<Column<Item>[]>(() => [
+    { key: 'name', title: 'Nombre', sortable: true, sortedByDefault: true },
+    { key: 'kind', title: 'Tipo', sortable: true },
+    { key: 'category', title: 'Categoría', value: (item) => item.category.name },
+    { key: 'stockUnit', title: 'Unidad de stock' },
+    {
+      key: 'minimumStock',
+      title: 'Stock mínimo',
+      align: 'right',
+      value: (item) => `${item.minimumStock} ${DIMENSION_BASE_LABEL[item.dimension]}`,
+    },
+    {
+      key: 'yieldPercent',
+      title: 'Rendimiento',
+      align: 'right',
+      value: (item) => `${item.yieldPercent} %`,
+    },
+    { key: 'active', title: 'Estado', activeLabels: ['Activo', 'Inactivo'] },
+    { key: 'actions', title: 'Acciones', align: 'right' },
+  ]);
+
+  protected readonly id = (item: Item) => item.id;
+  protected readonly kindLabel = (item: Item) => KIND_LABELS[item.kind];
+  protected readonly inactive = (item: Item) => !item.active;
 
   /** Choices for the filters and the form: active categories and units. */
   protected readonly categories = signal<ItemCategory[]>([]);
@@ -73,65 +95,13 @@ export class ItemsPage {
   protected readonly editing = signal<Item | null>(null);
   protected readonly yieldsOf = signal<Item | null>(null);
 
-  private readonly textChanges = new Subject<string>();
-
   constructor() {
-    const destroyRef = inject(DestroyRef);
-    this.query.update((query) => ({ ...query, active: true }));
-    toObservable(this.query)
-      .pipe(
-        tap(() => {
-          this.loading.set(true);
-          this.error.set('');
-        }),
-        switchMap((query) =>
-          this.api.list(query).pipe(
-            catchError((error: unknown) => {
-              this.error.set(problemMessage(error));
-              return of(null);
-            }),
-          ),
-        ),
-        takeUntilDestroyed(destroyRef),
-      )
-      .subscribe((page) => {
-        this.page.set(page);
-        this.loading.set(false);
-      });
-    this.textChanges
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(destroyRef))
-      .subscribe((text) => this.filter({ text: text.trim() || undefined }));
     inject(CategoriesApi)
       .list(true)
       .subscribe({ next: (categories) => this.categories.set(categories) });
     inject(UnitsApi)
       .list({ active: true, size: 100, sort: 'code,asc' })
       .subscribe({ next: (page) => this.units.set(page.content) });
-  }
-
-  protected onText(text: string): void {
-    this.textChanges.next(text);
-  }
-
-  protected filter(changes: Partial<ItemQuery>): void {
-    this.query.update((query) => ({ ...query, ...changes, page: 0 }));
-  }
-
-  protected onTableChange(params: NzTableQueryParams): void {
-    const sorted = params.sort.find((item) => item.value && SORTABLE.includes(item.key));
-    const sort = sorted
-      ? `${sorted.key},${sorted.value === 'ascend' ? 'asc' : 'desc'}`
-      : 'name,asc';
-    this.query.update((query) => ({
-      ...query,
-      page: params.pageIndex - 1,
-      size: params.pageSize,
-      sort,
-    }));
-  }
-
-  protected reload(): void {
-    this.query.update((query) => ({ ...query }));
   }
 
   protected openCreate(): void {
@@ -148,7 +118,7 @@ export class ItemsPage {
     const created = this.editing() === null;
     this.formVisible.set(false);
     this.messages.success(created ? `Insumo «${item.name}» creado.` : 'Cambios guardados.');
-    this.reload();
+    this.list.reload();
   }
 
   protected toggleActive(item: Item): void {
@@ -157,7 +127,7 @@ export class ItemsPage {
         this.messages.success(
           updated.active ? `«${updated.name}» está activo.` : `«${updated.name}» está inactivo.`,
         );
-        this.reload();
+        this.list.reload();
       },
       error: (error: unknown) => this.messages.error(problemMessage(error)),
     });
