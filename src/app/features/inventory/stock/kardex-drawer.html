@@ -1,0 +1,66 @@
+<nz-drawer
+  [nzVisible]="entry() !== null"
+  [nzTitle]="'Kardex de ' + (entry()?.item?.name ?? '')"
+  nzWidth="min(960px, 100vw)"
+  (nzOnClose)="closed.emit()"
+>
+  <ng-container *nzDrawerContent>
+    @if (entry(); as current) {
+      <p class="subtitle">
+        Stock: <strong>{{ current.quantity }} {{ current.stockUnit }}</strong> · Costo promedio: $
+        {{ current.averageCost }} (con IVA $ {{ current.averageCostWithVat }}) por
+        {{ current.stockUnit }}.
+        @if (total() > latest) {
+          Se muestran los {{ latest }} movimientos más recientes de {{ total() }}.
+        }
+      </p>
+    }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <nz-table
+      [nzData]="movements()"
+      [nzLoading]="loading()"
+      [nzShowPagination]="false"
+      [nzPageSize]="latest"
+      [nzScroll]="{ x: 'max-content' }"
+      nzSize="small"
+      nzNoResult="Este insumo todavía no tiene movimientos"
+    >
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Movimiento</th>
+          <th nzAlign="right">Cantidad</th>
+          <th nzAlign="right">Costo unitario</th>
+          <th nzAlign="right">Saldo</th>
+          <th nzAlign="right">Promedio</th>
+          <th>Documento</th>
+          <th>Nota</th>
+          <th>Por</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (movement of movements(); track movement.id) {
+          <tr>
+            <td>{{ movement.occurredAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>
+              <nz-tag [nzColor]="movement.direction === 'IN' ? 'green' : 'orange'">
+                {{ label(movement) }}
+              </nz-tag>
+            </td>
+            <td nzAlign="right">
+              {{ movement.direction === 'IN' ? '+' : '−' }}{{ movement.quantity }}
+            </td>
+            <td nzAlign="right">$ {{ movement.unitCost }}</td>
+            <td nzAlign="right">{{ movement.balance }}</td>
+            <td nzAlign="right">$ {{ movement.averageCost }}</td>
+            <td>{{ document(movement) }}</td>
+            <td>{{ movement.note ?? '' }}</td>
+            <td>{{ movement.createdBy }}</td>
+          </tr>
+        }
+      </tbody>
+    </nz-table>
+  </ng-container>
+</nz-drawer>

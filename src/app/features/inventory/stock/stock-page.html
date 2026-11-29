@@ -1,0 +1,111 @@
+<div class="page-header">
+  <div>
+    <h1>Stock</h1>
+    <p class="subtitle">
+      Cuánto hay de cada insumo y a qué costo promedio ponderado. Las salidas usan ese costo; las
+      compras confirmadas lo recalculan.
+    </p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <nz-input-wrapper class="search">
+    <nz-icon nzInputPrefix nzType="search" />
+    <input
+      nz-input
+      placeholder="Buscar insumo"
+      aria-label="Buscar insumo"
+      [(ngModel)]="text"
+      (ngModelChange)="list.search($event)"
+    />
+  </nz-input-wrapper>
+  <nz-select
+    class="filter-wide"
+    nzPlaceHolder="Categoría"
+    nzAllowClear
+    nzShowSearch
+    aria-label="Categoría"
+    [(ngModel)]="category"
+    (ngModelChange)="list.filter({ category: $event ?? undefined })"
+  >
+    @for (item of categories(); track item.id) {
+      <nz-option [nzValue]="item.id" [nzLabel]="item.name" />
+    }
+  </nz-select>
+  <nz-select
+    class="filter"
+    nzPlaceHolder="Nivel"
+    nzAllowClear
+    aria-label="Nivel de stock"
+    [(ngModel)]="low"
+    (ngModelChange)="list.filter({ low: $event ?? undefined })"
+  >
+    <nz-option [nzValue]="true" nzLabel="Stock bajo" />
+    <nz-option [nzValue]="false" nzLabel="Stock suficiente" />
+  </nz-select>
+  <button nz-button nz-tooltip nzTooltipTitle="Recargar" (click)="list.reload()">
+    <nz-icon nzType="reload" />
+  </button>
+</div>
+
+<erre-data-table
+  [list]="list"
+  [columns]="columns"
+  [trackBy]="id"
+  [inactive]="inactive"
+  totalLabel="insumos"
+  noResult="No hay insumos con esos filtros"
+>
+  <ng-template erreCell="quantity" let-entry>
+    <strong>{{ entry.quantity }}</strong> {{ entry.stockUnit }}
+    @if (entry.low) {
+      <nz-tag nzColor="red" class="low">Bajo</nz-tag>
+    }
+  </ng-template>
+  <ng-template erreCell="actions" let-entry>
+    <button
+      nz-button
+      nzType="text"
+      nz-tooltip
+      nzTooltipTitle="Kardex"
+      aria-label="Kardex"
+      (click)="kardexOf.set(entry)"
+    >
+      <nz-icon nzType="history" />
+    </button>
+    @if (canOutput()) {
+      <button
+        nz-button
+        nzType="text"
+        nz-tooltip
+        nzTooltipTitle="Salida o merma"
+        aria-label="Salida o merma"
+        (click)="move(entry, 'output')"
+      >
+        <nz-icon nzType="minus-circle" />
+      </button>
+    }
+    @if (canAdjust()) {
+      <button
+        nz-button
+        nzType="text"
+        nz-tooltip
+        nzTooltipTitle="Ajustar a un conteo"
+        aria-label="Ajustar a un conteo"
+        (click)="move(entry, 'adjustment')"
+      >
+        <nz-icon nzType="audit" />
+      </button>
+    }
+  </ng-template>
+</erre-data-table>
+
+<erre-kardex-drawer [entry]="kardexOf()" (closed)="kardexOf.set(null)" />
+
+<erre-stock-move-form
+  [entry]="moving()?.entry ?? null"
+  [kind]="moving()?.kind ?? 'output'"
+  [units]="units()"
+  (moved)="onMoved()"
+  (closed)="moving.set(null)"
+/>

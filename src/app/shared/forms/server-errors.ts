@@ -3,12 +3,17 @@ import { problemFieldErrors } from '../../api/problem';
 
 /**
  * Puts the field errors returned by the API on the matching form controls (error key `server`),
- * so they show next to the field. Returns true if at least one field got an error.
+ * so they show next to the field. Returns true if at least one field got an error. `aliases` maps a
+ * field of the API to the control that shows it, when their names differ.
  */
-export function applyServerErrors(form: FormGroup, error: unknown): boolean {
+export function applyServerErrors(
+  form: FormGroup,
+  error: unknown,
+  aliases: Record<string, string> = {},
+): boolean {
   let applied = false;
   for (const [field, message] of Object.entries(problemFieldErrors(error))) {
-    const control = form.get(field);
+    const control = form.get(aliases[field] ?? field);
     if (control) {
       control.setErrors({ ...control.errors, server: message });
       control.markAsTouched();

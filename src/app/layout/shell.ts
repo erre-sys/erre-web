@@ -54,6 +54,8 @@ export class Shell {
           link: '/inventario/compras',
           roles: ['ADMIN', 'CAJERO'],
         },
+        { label: 'Stock', icon: 'database', link: '/inventario/stock' },
+        { label: 'Producción', icon: 'experiment', link: '/inventario/produccion' },
         { label: 'Insumos', icon: 'shopping', link: '/inventario/insumos' },
         { label: 'Categorías', icon: 'tags', link: '/inventario/categorias' },
         { label: 'Unidades', icon: 'calculator', link: '/inventario/unidades' },
