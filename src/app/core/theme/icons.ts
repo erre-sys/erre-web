@@ -1,12 +1,21 @@
 import {
+  CalculatorOutline,
   CheckCircleOutline,
   CloseCircleOutline,
+  EditOutline,
   HomeOutline,
   InboxOutline,
   LogoutOutline,
+  MenuFoldOutline,
+  MenuUnfoldOutline,
+  PercentageOutline,
   PlusOutline,
   ReloadOutline,
   SearchOutline,
+  ShopOutline,
+  ShoppingOutline,
+  StopOutline,
+  TagsOutline,
   UserOutline,
 } from '@ant-design/icons-angular/icons';
 
@@ -15,13 +24,22 @@ import {
  * runtime.
  */
 export const ICONS = [
+  CalculatorOutline,
   CheckCircleOutline,
   CloseCircleOutline,
+  EditOutline,
   HomeOutline,
   InboxOutline,
   LogoutOutline,
+  MenuFoldOutline,
+  MenuUnfoldOutline,
+  PercentageOutline,
   PlusOutline,
   ReloadOutline,
   SearchOutline,
+  ShopOutline,
+  ShoppingOutline,
+  StopOutline,
+  TagsOutline,
   UserOutline,
 ];

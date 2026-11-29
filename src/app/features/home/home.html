@@ -1,21 +1,2 @@
 <h1>Hola, {{ auth.username() }}</h1>
-
-<nz-card nzTitle="Conexión con el inventario">
-  @switch (status().state) {
-    @case ('loading') {
-      <nz-skeleton [nzActive]="true" [nzParagraph]="false" />
-    }
-    @case ('ok') {
-      @let ok = $any(status());
-      <nz-alert
-        nzType="success"
-        nzShowIcon
-        [nzMessage]="'El inventario responde: hay ' + ok.units + ' unidades de medida.'"
-      />
-    }
-    @case ('error') {
-      @let failed = $any(status());
-      <nz-alert nzType="error" nzShowIcon [nzMessage]="failed.message" />
-    }
-  }
-</nz-card>
+<p class="subtitle">Elige en el menú lo que quieres trabajar.</p>

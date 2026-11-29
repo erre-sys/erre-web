@@ -77,12 +77,12 @@ describe('ItemsPage', () => {
 
   it('everyone can see the yield; only the ADMIN changes items', async () => {
     const seller = await render(['VENDEDOR']);
-    expect(seller.nativeElement.textContent).toContain('Rendimiento');
-    expect(seller.nativeElement.textContent).not.toContain('Nuevo insumo');
+    expect(seller.nativeElement.querySelector('[aria-label="Rendimiento"]')).not.toBeNull();
+    expect(seller.nativeElement.querySelector('[aria-label="Nuevo insumo"]')).toBeNull();
 
     TestBed.resetTestingModule();
     const admin = await render(['ADMIN']);
-    expect(admin.nativeElement.textContent).toContain('Nuevo insumo');
-    expect(admin.nativeElement.textContent).toContain('Editar');
+    expect(admin.nativeElement.querySelector('[aria-label="Nuevo insumo"]')).not.toBeNull();
+    expect(admin.nativeElement.querySelector('[aria-label="Editar"]')).not.toBeNull();
   });
 });

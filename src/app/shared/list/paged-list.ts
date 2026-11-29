@@ -44,7 +44,10 @@ export interface PagedList<T, Q extends PagedQuery> {
   search(text: string): void;
   /** Asks the API again with the same query. */
   reload(): void;
-  /** Paging and sorting from the table; only the given fields can be sorted. */
+  /**
+   * Paging and sorting from the table; only the given fields can be sorted. A report that changes
+   * nothing (the table sends one when it starts) does not ask the API again.
+   */
   onTableChange(params: NzTableQueryParams): void;
 }
 
@@ -112,6 +115,15 @@ export function pagedList<T, Q extends PagedQuery>(
       const sort = sorted
         ? `${sorted.key},${sorted.value === 'ascend' ? 'asc' : 'desc'}`
         : initial.sort;
+      const current = query();
+      if (
+        current.page === params.pageIndex - 1 &&
+        current.size === params.pageSize &&
+        current.sort === sort
+      ) {
+        // The table reports its state when it starts: asking again would repeat the request
+        return;
+      }
       query.update((current) => ({
         ...current,
         page: params.pageIndex - 1,

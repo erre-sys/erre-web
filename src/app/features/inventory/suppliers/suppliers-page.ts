@@ -4,7 +4,6 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
-import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
@@ -14,6 +13,7 @@ import { problemMessage } from '../../../api/problem';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CellDef, Column, DataTable } from '../../../shared/list/data-table';
 import { pagedList } from '../../../shared/list/paged-list';
+import { RowActions } from '../../../shared/list/row-actions';
 import { IDENTIFICATION_LABELS } from '../labels';
 import { SupplierForm } from './supplier-form';
 
@@ -24,13 +24,13 @@ import { SupplierForm } from './supplier-form';
 @Component({
   selector: 'erre-suppliers-page',
   imports: [
+    RowActions,
     FormsModule,
     NzInputModule,
     NzSelectModule,
     NzButtonModule,
     NzIconModule,
     NzTagModule,
-    NzPopconfirmModule,
     NzTooltipModule,
     DataTable,
     CellDef,

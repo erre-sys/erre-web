@@ -103,3 +103,10 @@ h3.history {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* On a phone the "new" buttons keep only their + icon; their aria-label still names them. */
+@media (max-width: 575px) {
+  .ant-btn .new-label {
+    display: none;
+  }
+}

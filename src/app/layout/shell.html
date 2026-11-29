@@ -1,21 +1,43 @@
 <nz-layout class="shell">
   <nz-header class="header">
-    <span class="brand">erre</span>
+    <div class="start">
+      <button
+        nz-button
+        nzType="text"
+        class="toggle"
+        [attr.aria-label]="collapsed() ? 'Mostrar el menú' : 'Ocultar el menú'"
+        [attr.aria-expanded]="!collapsed()"
+        (click)="collapsed.set(!collapsed())"
+      >
+        <nz-icon [nzType]="collapsed() ? 'menu-unfold' : 'menu-fold'" />
+      </button>
+      <span class="brand">erre</span>
+    </div>
     <div class="user">
       <nz-icon nzType="user" />
       <span class="user-name">{{ auth.username() }}</span>
       @for (role of businessRoles(); track role) {
         <nz-tag nzColor="cyan">{{ role }}</nz-tag>
       }
-      <button nz-button nzType="text" (click)="auth.logout()">
+      <button nz-button nzType="text" aria-label="Salir" (click)="auth.logout()">
         <nz-icon nzType="logout" />
-        Salir
+        <span class="exit-label">Salir</span>
       </button>
     </div>
   </nz-header>
   <nz-layout>
-    <nz-sider nzTheme="light" nzWidth="220px" class="sider">
-      <ul nz-menu nzMode="inline" aria-label="Menú principal">
+    <nz-sider
+      nzTheme="light"
+      nzWidth="220px"
+      nzCollapsible
+      [nzCollapsedWidth]="64"
+      nzBreakpoint="lg"
+      [nzTrigger]="null"
+      [nzCollapsed]="collapsed()"
+      (nzCollapsedChange)="collapsed.set($event)"
+      class="sider"
+    >
+      <ul nz-menu nzMode="inline" [nzInlineCollapsed]="collapsed()" aria-label="Menú principal">
         @for (item of nav(); track item.label) {
           @if (item.children) {
             <li nz-submenu [nzTitle]="item.label" [nzIcon]="item.icon" [nzOpen]="true">
@@ -28,6 +50,7 @@
                     #childActive="routerLinkActive"
                     [nzSelected]="childActive.isActive"
                   >
+                    <nz-icon [nzType]="child.icon" />
                     <span>{{ child.label }}</span>
                   </li>
                 }

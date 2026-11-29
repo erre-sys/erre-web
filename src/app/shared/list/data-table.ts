@@ -46,12 +46,19 @@ export class CellDef<T> {
 
 /**
  * Paged table of a list of the API: columns, server-side paging and sorting, loading, empty and
- * error states. A cell shows its field unless the column has a value function, an active tag or a
+ * error states. On a narrow screen the table scrolls sideways and the actions stay at the right. A cell shows its field unless the column has a value function, an active tag or a
  * template ({@link CellDef}).
  */
 @Component({
   selector: 'erre-data-table',
   imports: [NgTemplateOutlet, NzTableModule, NzTagModule],
+  styles: `
+    /* One line per cell: on a narrow screen the table scrolls sideways instead of squeezing. */
+    :host ::ng-deep .ant-table-thead > tr > th,
+    :host ::ng-deep .ant-table-tbody > tr > td {
+      white-space: nowrap;
+    }
+  `,
   template: `
     @if (list().error()) {
       <p class="error" role="alert">{{ list().error() }}</p>
@@ -66,6 +73,7 @@ export class CellDef<T> {
       [nzPageSize]="list().pageSize()"
       [nzPageSizeOptions]="[10, 20, 50, 100]"
       [nzShowTotal]="totalTemplate"
+      [nzScroll]="{ x: 'max-content' }"
       [nzNoResult]="noResult()"
       (nzQueryParams)="list().onTableChange($event)"
     >
@@ -78,6 +86,7 @@ export class CellDef<T> {
               [nzSortFn]="!!column.sortable"
               [nzSortOrder]="column.sortedByDefault ? 'ascend' : null"
               [nzAlign]="column.align ?? null"
+              [nzRight]="column.key === 'actions'"
             >
               {{ column.title }}
             </th>
@@ -88,7 +97,11 @@ export class CellDef<T> {
         @for (row of list().rows(); track trackBy()(row)) {
           <tr [class.inactive]="inactive()(row)">
             @for (column of shown(); track column.key) {
-              <td [nzAlign]="column.align ?? null" [class.actions]="column.key === 'actions'">
+              <td
+                [nzAlign]="column.align ?? null"
+                [nzRight]="column.key === 'actions'"
+                [class.actions]="column.key === 'actions'"
+              >
                 @if (templates()[column.key]; as template) {
                   <ng-container
                     [ngTemplateOutlet]="template"

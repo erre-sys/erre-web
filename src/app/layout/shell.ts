@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -48,18 +48,24 @@ export class Shell {
       label: 'Inventario',
       icon: 'inbox',
       children: [
-        { label: 'Insumos', icon: '', link: '/inventario/insumos' },
-        { label: 'Categorías', icon: '', link: '/inventario/categorias' },
-        { label: 'Unidades', icon: '', link: '/inventario/unidades' },
+        { label: 'Insumos', icon: 'shopping', link: '/inventario/insumos' },
+        { label: 'Categorías', icon: 'tags', link: '/inventario/categorias' },
+        { label: 'Unidades', icon: 'calculator', link: '/inventario/unidades' },
         {
           label: 'Proveedores',
-          icon: '',
+          icon: 'shop',
           link: '/inventario/proveedores',
           roles: ['ADMIN', 'CAJERO'],
         },
       ],
     },
   ];
+
+  /**
+   * The side menu folded to its icons. It folds by itself on narrow screens (below `lg`, 992 px);
+   * the button of the header folds and unfolds it.
+   */
+  protected readonly collapsed = signal(false);
 
   /** The menu the user may see, by the roles of the token. */
   protected readonly nav = computed(() => this.visible(this.allNav));

@@ -4,9 +4,9 @@
     <p class="subtitle">Agrupan los insumos, como en la hoja de costeo: Vegetales, Abarrotes…</p>
   </div>
   @if (canEdit()) {
-    <button nz-button nzType="primary" (click)="open(null)">
+    <button nz-button nzType="primary" aria-label="Nueva categoría" (click)="open(null)">
       <nz-icon nzType="plus" />
-      Nueva categoría
+      <span class="new-label">Nueva</span>
     </button>
   }
 </div>
@@ -45,25 +45,13 @@
         </td>
         @if (canEdit()) {
           <td nzAlign="right" class="actions">
-            <button nz-button nzType="link" (click)="open(category)">Editar</button>
-            @if (category.active) {
-              <button
-                nz-button
-                nzType="link"
-                nzDanger
-                nz-popconfirm
-                [nzPopconfirmTitle]="
-                  '¿Desactivar «' + category.name + '»? Sus insumos la conservan.'
-                "
-                nzOkText="Desactivar"
-                nzCancelText="Cancelar"
-                (nzOnConfirm)="toggleActive(category)"
-              >
-                Desactivar
-              </button>
-            } @else {
-              <button nz-button nzType="link" (click)="toggleActive(category)">Activar</button>
-            }
+            <erre-row-actions
+              [name]="category.name"
+              [active]="category.active"
+              warning="Sus insumos la conservan."
+              (edit)="open(category)"
+              (switchActive)="toggleActive(category)"
+            />
           </td>
         }
       </tr>

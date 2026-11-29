@@ -76,3 +76,18 @@ describe('pagedList', () => {
     expect(list.loading()).toBe(false);
   });
 });
+
+describe('pagedList and the table', () => {
+  it('does not ask again when the table reports the state it already has', () => {
+    let calls = 0;
+    const list = create(() => {
+      calls++;
+      return of(PAGE);
+    });
+
+    list.onTableChange({ pageIndex: 1, pageSize: 20, sort: [], filter: [] });
+    TestBed.tick();
+
+    expect(calls).toBe(1);
+  });
+});

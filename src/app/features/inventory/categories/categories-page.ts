@@ -7,7 +7,6 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule } from 'ng-zorro-antd/modal';
-import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { ItemCategory } from '../../../api/generated/inventory';
@@ -15,6 +14,7 @@ import { CategoriesApi } from '../../../api/inventory/categories-api';
 import { problemCode, problemMessage } from '../../../api/problem';
 import { AuthService } from '../../../core/auth/auth.service';
 import { applyServerErrors, controlError } from '../../../shared/forms/server-errors';
+import { RowActions } from '../../../shared/list/row-actions';
 
 const NAME_MESSAGES = {
   required: 'Es obligatorio.',
@@ -28,12 +28,12 @@ const NAME_MESSAGES = {
 @Component({
   selector: 'erre-categories-page',
   imports: [
+    RowActions,
     ReactiveFormsModule,
     NzTableModule,
     NzButtonModule,
     NzIconModule,
     NzTagModule,
-    NzPopconfirmModule,
     NzModalModule,
     NzFormModule,
     NzInputModule,

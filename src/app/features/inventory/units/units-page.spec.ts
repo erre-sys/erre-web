@@ -68,17 +68,18 @@ describe('UnitsPage', () => {
 
   it('shows the actions only to the ADMIN', async () => {
     const { fixture } = await render(['ADMIN']);
-    const text = fixture.nativeElement.textContent as string;
+    const page = fixture.nativeElement as HTMLElement;
 
-    expect(text).toContain('Nueva unidad');
-    expect(text).toContain('Editar');
+    expect(page.querySelector('[aria-label="Nueva unidad"]')).not.toBeNull();
+    expect(page.querySelector('[aria-label="Editar"]')).not.toBeNull();
+    expect(page.querySelector('[aria-label="Desactivar"]')).not.toBeNull();
   });
 
   it('a cashier only reads', async () => {
     const { fixture } = await render(['CAJERO']);
-    const text = fixture.nativeElement.textContent as string;
+    const page = fixture.nativeElement as HTMLElement;
 
-    expect(text).not.toContain('Nueva unidad');
-    expect(text).not.toContain('Editar');
+    expect(page.querySelector('[aria-label="Nueva unidad"]')).toBeNull();
+    expect(page.querySelector('[aria-label="Editar"]')).toBeNull();
   });
 });

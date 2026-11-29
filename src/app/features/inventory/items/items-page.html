@@ -7,9 +7,9 @@
     </p>
   </div>
   @if (canEdit()) {
-    <button nz-button nzType="primary" (click)="openCreate()">
+    <button nz-button nzType="primary" aria-label="Nuevo insumo" (click)="openCreate()">
       <nz-icon nzType="plus" />
-      Nuevo insumo
+      <span class="new-label">Nuevo</span>
     </button>
   }
 </div>
@@ -89,26 +89,24 @@
     <code>{{ item.stockUnit }}</code>
   </ng-template>
   <ng-template erreCell="actions" let-item>
-    <button nz-button nzType="link" (click)="yieldsOf.set(item)">Rendimiento</button>
-    @if (canEdit()) {
-      <button nz-button nzType="link" (click)="openEdit(item)">Editar</button>
-      @if (item.active) {
-        <button
-          nz-button
-          nzType="link"
-          nzDanger
-          nz-popconfirm
-          [nzPopconfirmTitle]="'¿Desactivar «' + item.name + '»?'"
-          nzOkText="Desactivar"
-          nzCancelText="Cancelar"
-          (nzOnConfirm)="toggleActive(item)"
-        >
-          Desactivar
-        </button>
-      } @else {
-        <button nz-button nzType="link" (click)="toggleActive(item)">Activar</button>
-      }
-    }
+    <erre-row-actions
+      [name]="item.name"
+      [active]="item.active"
+      [canEdit]="canEdit()"
+      (edit)="openEdit(item)"
+      (switchActive)="toggleActive(item)"
+    >
+      <button
+        nz-button
+        nzType="text"
+        nz-tooltip
+        nzTooltipTitle="Rendimiento"
+        aria-label="Rendimiento"
+        (click)="yieldsOf.set(item)"
+      >
+        <nz-icon nzType="percentage" />
+      </button>
+    </erre-row-actions>
   </ng-template>
 </erre-data-table>
 
