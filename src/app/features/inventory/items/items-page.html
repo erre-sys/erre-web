@@ -22,7 +22,7 @@
       placeholder="Buscar por nombre"
       aria-label="Buscar por nombre"
       [(ngModel)]="text"
-      (ngModelChange)="onText($event)"
+      (ngModelChange)="list.search($event)"
     />
   </nz-input-wrapper>
   <nz-select
@@ -31,7 +31,7 @@
     nzAllowClear
     aria-label="Tipo"
     [(ngModel)]="kind"
-    (ngModelChange)="filter({ kind: $event ?? undefined })"
+    (ngModelChange)="list.filter({ kind: $event ?? undefined })"
   >
     @for (item of kinds; track item) {
       <nz-option [nzValue]="item" [nzLabel]="kindLabels[item]" />
@@ -44,7 +44,7 @@
     nzShowSearch
     aria-label="Categoría"
     [(ngModel)]="category"
-    (ngModelChange)="filter({ category: $event ?? undefined })"
+    (ngModelChange)="list.filter({ category: $event ?? undefined })"
   >
     @for (item of categories(); track item.id) {
       <nz-option [nzValue]="item.id" [nzLabel]="item.name" />
@@ -56,101 +56,61 @@
     nzAllowClear
     aria-label="Estado"
     [(ngModel)]="active"
-    (ngModelChange)="filter({ active: $event ?? undefined })"
+    (ngModelChange)="list.filter({ active: $event ?? undefined })"
   >
     <nz-option [nzValue]="true" nzLabel="Activos" />
     <nz-option [nzValue]="false" nzLabel="Inactivos" />
   </nz-select>
-  <button nz-button nz-tooltip nzTooltipTitle="Recargar" (click)="reload()">
+  <button nz-button nz-tooltip nzTooltipTitle="Recargar" (click)="list.reload()">
     <nz-icon nzType="reload" />
   </button>
 </div>
 
-@if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
-}
-
-<nz-table
-  #table
-  nzShowSizeChanger
-  [nzData]="page()?.content ?? []"
-  [nzFrontPagination]="false"
-  [nzLoading]="loading()"
-  [nzTotal]="page()?.page?.totalElements ?? 0"
-  [nzPageIndex]="(query().page ?? 0) + 1"
-  [nzPageSize]="query().size ?? 20"
-  [nzPageSizeOptions]="[10, 20, 50, 100]"
-  [nzShowTotal]="total"
-  nzNoResult="No hay insumos con esos filtros"
-  (nzQueryParams)="onTableChange($event)"
+<erre-data-table
+  [list]="list"
+  [columns]="columns()"
+  [trackBy]="id"
+  [inactive]="inactive"
+  totalLabel="insumos"
+  noResult="No hay insumos con esos filtros"
 >
-  <thead>
-    <tr>
-      <th nzColumnKey="name" [nzSortFn]="true" nzSortOrder="ascend">Nombre</th>
-      <th nzColumnKey="kind" [nzSortFn]="true">Tipo</th>
-      <th>Categoría</th>
-      <th>Unidad de stock</th>
-      <th nzAlign="right">Stock mínimo</th>
-      <th nzAlign="right">Rendimiento</th>
-      <th>Estado</th>
-      <th nzAlign="right">Acciones</th>
-    </tr>
-  </thead>
-  <tbody>
-    @for (item of table.data; track item.id) {
-      <tr [class.inactive]="!item.active">
-        <td>
-          {{ item.name }}
-          @if (item.gramsPerUnit) {
-            <span class="hint">≈ {{ item.gramsPerUnit }} g c/u</span>
-          }
-        </td>
-        <td>
-          <nz-tag [nzColor]="item.kind === 'PREPARED' ? 'purple' : 'blue'">
-            {{ kindLabels[item.kind] }}
-          </nz-tag>
-        </td>
-        <td>{{ item.category.name }}</td>
-        <td>
-          <code>{{ item.stockUnit }}</code>
-        </td>
-        <td nzAlign="right">{{ item.minimumStock }} {{ baseLabel[item.dimension] }}</td>
-        <td nzAlign="right">{{ item.yieldPercent }} %</td>
-        <td>
-          @if (item.active) {
-            <nz-tag nzColor="green">Activo</nz-tag>
-          } @else {
-            <nz-tag>Inactivo</nz-tag>
-          }
-        </td>
-        <td nzAlign="right" class="actions">
-          <button nz-button nzType="link" (click)="yieldsOf.set(item)">Rendimiento</button>
-          @if (canEdit()) {
-            <button nz-button nzType="link" (click)="openEdit(item)">Editar</button>
-            @if (item.active) {
-              <button
-                nz-button
-                nzType="link"
-                nzDanger
-                nz-popconfirm
-                [nzPopconfirmTitle]="'¿Desactivar «' + item.name + '»?'"
-                nzOkText="Desactivar"
-                nzCancelText="Cancelar"
-                (nzOnConfirm)="toggleActive(item)"
-              >
-                Desactivar
-              </button>
-            } @else {
-              <button nz-button nzType="link" (click)="toggleActive(item)">Activar</button>
-            }
-          }
-        </td>
-      </tr>
+  <ng-template erreCell="name" let-item>
+    {{ item.name }}
+    @if (item.gramsPerUnit) {
+      <span class="hint">≈ {{ item.gramsPerUnit }} g c/u</span>
     }
-  </tbody>
-</nz-table>
-
-<ng-template #total let-total>{{ total }} insumos</ng-template>
+  </ng-template>
+  <ng-template erreCell="kind" let-item>
+    <nz-tag [nzColor]="item.kind === 'PREPARED' ? 'purple' : 'blue'">
+      {{ kindLabel(item) }}
+    </nz-tag>
+  </ng-template>
+  <ng-template erreCell="stockUnit" let-item>
+    <code>{{ item.stockUnit }}</code>
+  </ng-template>
+  <ng-template erreCell="actions" let-item>
+    <button nz-button nzType="link" (click)="yieldsOf.set(item)">Rendimiento</button>
+    @if (canEdit()) {
+      <button nz-button nzType="link" (click)="openEdit(item)">Editar</button>
+      @if (item.active) {
+        <button
+          nz-button
+          nzType="link"
+          nzDanger
+          nz-popconfirm
+          [nzPopconfirmTitle]="'¿Desactivar «' + item.name + '»?'"
+          nzOkText="Desactivar"
+          nzCancelText="Cancelar"
+          (nzOnConfirm)="toggleActive(item)"
+        >
+          Desactivar
+        </button>
+      } @else {
+        <button nz-button nzType="link" (click)="toggleActive(item)">Activar</button>
+      }
+    }
+  </ng-template>
+</erre-data-table>
 
 <erre-item-form
   [visible]="formVisible()"
@@ -164,6 +124,6 @@
 <erre-yields-drawer
   [item]="yieldsOf()"
   [canEdit]="canEdit()"
-  (recorded)="reload()"
+  (recorded)="list.reload()"
   (closed)="yieldsOf.set(null)"
 />
