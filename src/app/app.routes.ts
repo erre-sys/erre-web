@@ -29,6 +29,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/inventory/categories/categories-page').then((m) => m.CategoriesPage),
       },
+      {
+        path: 'inventario/proveedores',
+        title: 'Proveedores · erre',
+        loadComponent: () =>
+          import('./features/inventory/suppliers/suppliers-page').then((m) => m.SuppliersPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

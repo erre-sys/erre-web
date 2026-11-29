@@ -1,0 +1,139 @@
+<div class="page-header">
+  <div>
+    <h1>Proveedores</h1>
+    <p class="subtitle">
+      A quién le compra el negocio. Lo que vende cada proveedor saldrá del historial de compras.
+    </p>
+  </div>
+  @if (canEdit()) {
+    <button nz-button nzType="primary" (click)="openCreate()">
+      <nz-icon nzType="plus" />
+      Nuevo proveedor
+    </button>
+  }
+</div>
+
+<div class="toolbar">
+  <nz-input-wrapper class="search">
+    <nz-icon nzInputPrefix nzType="search" />
+    <input
+      nz-input
+      placeholder="Buscar por nombre o identificación"
+      aria-label="Buscar por nombre o identificación"
+      [(ngModel)]="text"
+      (ngModelChange)="onText($event)"
+    />
+  </nz-input-wrapper>
+  <nz-select
+    class="filter"
+    nzPlaceHolder="Estado"
+    nzAllowClear
+    aria-label="Estado"
+    [(ngModel)]="active"
+    (ngModelChange)="filter({ active: $event ?? undefined })"
+  >
+    <nz-option [nzValue]="true" nzLabel="Activos" />
+    <nz-option [nzValue]="false" nzLabel="Inactivos" />
+  </nz-select>
+  <button nz-button nz-tooltip nzTooltipTitle="Recargar" (click)="reload()">
+    <nz-icon nzType="reload" />
+  </button>
+</div>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+<nz-table
+  #table
+  nzShowSizeChanger
+  [nzData]="page()?.content ?? []"
+  [nzFrontPagination]="false"
+  [nzLoading]="loading()"
+  [nzTotal]="page()?.page?.totalElements ?? 0"
+  [nzPageIndex]="(query().page ?? 0) + 1"
+  [nzPageSize]="query().size ?? 20"
+  [nzPageSizeOptions]="[10, 20, 50, 100]"
+  [nzShowTotal]="total"
+  nzNoResult="No hay proveedores con esos filtros"
+  (nzQueryParams)="onTableChange($event)"
+>
+  <thead>
+    <tr>
+      <th nzColumnKey="legalName" [nzSortFn]="true" nzSortOrder="ascend">Razón social</th>
+      <th nzColumnKey="tradeName" [nzSortFn]="true">Nombre comercial</th>
+      <th>Identificación</th>
+      <th>Contacto</th>
+      <th nzAlign="right">Crédito</th>
+      <th>Estado</th>
+      @if (canEdit()) {
+        <th nzAlign="right">Acciones</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (supplier of table.data; track supplier.id) {
+      <tr [class.inactive]="!supplier.active">
+        <td>{{ supplier.legalName }}</td>
+        <td>{{ supplier.tradeName ?? '—' }}</td>
+        <td>
+          <span class="hint">{{ identificationLabels[supplier.identificationType] }}</span>
+          <code>{{ supplier.identificationNumber }}</code>
+        </td>
+        <td>
+          @if (supplier.contactName || supplier.phone || supplier.email) {
+            {{ supplier.contactName ?? '' }}
+            @if (supplier.phone) {
+              <span class="hint">{{ supplier.phone }}</span>
+            }
+            @if (supplier.email) {
+              <span class="hint">{{ supplier.email }}</span>
+            }
+          } @else {
+            —
+          }
+        </td>
+        <td nzAlign="right">
+          {{ supplier.creditDays === 0 ? 'Contado' : supplier.creditDays + ' días' }}
+        </td>
+        <td>
+          @if (supplier.active) {
+            <nz-tag nzColor="green">Activo</nz-tag>
+          } @else {
+            <nz-tag>Inactivo</nz-tag>
+          }
+        </td>
+        @if (canEdit()) {
+          <td nzAlign="right" class="actions">
+            <button nz-button nzType="link" (click)="openEdit(supplier)">Editar</button>
+            @if (supplier.active) {
+              <button
+                nz-button
+                nzType="link"
+                nzDanger
+                nz-popconfirm
+                [nzPopconfirmTitle]="'¿Desactivar «' + supplier.legalName + '»?'"
+                nzOkText="Desactivar"
+                nzCancelText="Cancelar"
+                (nzOnConfirm)="toggleActive(supplier)"
+              >
+                Desactivar
+              </button>
+            } @else {
+              <button nz-button nzType="link" (click)="toggleActive(supplier)">Activar</button>
+            }
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</nz-table>
+
+<ng-template #total let-total>{{ total }} proveedores</ng-template>
+
+<erre-supplier-form
+  [visible]="formVisible()"
+  [supplier]="editing()"
+  (saved)="onSaved($event)"
+  (closed)="formVisible.set(false)"
+/>

@@ -87,3 +87,18 @@ td.actions {
 h3.history {
   margin-top: 1.5rem;
 }
+
+/* Two fields side by side in a form; one below the other on a phone. */
+.form-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+
+  .narrow {
+    flex: 1 1 140px;
+  }
+
+  .wide {
+    flex: 2 1 220px;
+  }
+}
