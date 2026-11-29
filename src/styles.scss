@@ -10,3 +10,13 @@ h1 {
   font-size: 1.6rem;
   font-weight: 600;
 }
+
+.form-alert {
+  margin-bottom: 1rem;
+}
+
+// Selected entry of the side menu: a light tint of the primary color
+.ant-menu-light .ant-menu-item-selected,
+.ant-menu-light .ant-menu-item-selected:hover {
+  background-color: #e6f2f1;
+}

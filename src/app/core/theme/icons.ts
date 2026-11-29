@@ -2,7 +2,11 @@ import {
   CheckCircleOutline,
   CloseCircleOutline,
   HomeOutline,
+  InboxOutline,
   LogoutOutline,
+  PlusOutline,
+  ReloadOutline,
+  SearchOutline,
   UserOutline,
 } from '@ant-design/icons-angular/icons';
 
@@ -14,6 +18,10 @@ export const ICONS = [
   CheckCircleOutline,
   CloseCircleOutline,
   HomeOutline,
+  InboxOutline,
   LogoutOutline,
+  PlusOutline,
+  ReloadOutline,
+  SearchOutline,
   UserOutline,
 ];

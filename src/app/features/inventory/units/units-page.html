@@ -1,0 +1,144 @@
+<div class="page-header">
+  <div>
+    <h1>Unidades de medida</h1>
+    <p class="subtitle">
+      Las cantidades se guardan en la unidad base de cada dimensión: g, ml o unidad.
+    </p>
+  </div>
+  @if (canEdit()) {
+    <button nz-button nzType="primary" (click)="openCreate()">
+      <nz-icon nzType="plus" />
+      Nueva unidad
+    </button>
+  }
+</div>
+
+<div class="toolbar">
+  <nz-input-wrapper class="search">
+    <nz-icon nzInputPrefix nzType="search" />
+    <input
+      nz-input
+      placeholder="Buscar por código o nombre"
+      aria-label="Buscar por código o nombre"
+      [(ngModel)]="text"
+      (ngModelChange)="onText($event)"
+    />
+  </nz-input-wrapper>
+  <nz-select
+    class="filter"
+    nzPlaceHolder="Dimensión"
+    nzAllowClear
+    aria-label="Dimensión"
+    [(ngModel)]="dimension"
+    (ngModelChange)="filter({ dimension: $event ?? undefined })"
+  >
+    @for (item of dimensions; track item) {
+      <nz-option [nzValue]="item" [nzLabel]="labels[item]" />
+    }
+  </nz-select>
+  <nz-select
+    class="filter"
+    nzPlaceHolder="Estado"
+    nzAllowClear
+    aria-label="Estado"
+    [(ngModel)]="active"
+    (ngModelChange)="filter({ active: $event ?? undefined })"
+  >
+    <nz-option [nzValue]="true" nzLabel="Activas" />
+    <nz-option [nzValue]="false" nzLabel="Inactivas" />
+  </nz-select>
+  <button nz-button nzType="default" nz-tooltip nzTooltipTitle="Recargar" (click)="reload()">
+    <nz-icon nzType="reload" />
+  </button>
+</div>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+<nz-table
+  #table
+  nzShowSizeChanger
+  [nzData]="page()?.content ?? []"
+  [nzFrontPagination]="false"
+  [nzLoading]="loading()"
+  [nzTotal]="page()?.page?.totalElements ?? 0"
+  [nzPageIndex]="(query().page ?? 0) + 1"
+  [nzPageSize]="query().size ?? 20"
+  [nzPageSizeOptions]="[10, 20, 50, 100]"
+  [nzShowTotal]="total"
+  nzNoResult="No hay unidades con esos filtros"
+  (nzQueryParams)="onTableChange($event)"
+>
+  <thead>
+    <tr>
+      <th nzColumnKey="code" [nzSortFn]="true" nzSortOrder="ascend">Código</th>
+      <th nzColumnKey="name" [nzSortFn]="true">Nombre</th>
+      <th nzColumnKey="dimension" [nzSortFn]="true">Dimensión</th>
+      <th nzAlign="right">Equivale a</th>
+      <th>Tipo</th>
+      <th>Estado</th>
+      @if (canEdit()) {
+        <th nzAlign="right">Acciones</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (unit of table.data; track unit.code) {
+      <tr [class.inactive]="!unit.active">
+        <td>
+          <code>{{ unit.code }}</code>
+        </td>
+        <td>{{ unit.name }}</td>
+        <td>{{ labels[unit.dimension] }}</td>
+        <td nzAlign="right">{{ unit.baseFactor }} {{ base[unit.dimension] }}</td>
+        <td>
+          @if (unit.standard) {
+            <nz-tag>Estándar</nz-tag>
+          } @else {
+            <nz-tag nzColor="blue">Propia</nz-tag>
+          }
+        </td>
+        <td>
+          @if (unit.active) {
+            <nz-tag nzColor="green">Activa</nz-tag>
+          } @else {
+            <nz-tag>Inactiva</nz-tag>
+          }
+        </td>
+        @if (canEdit()) {
+          <td nzAlign="right" class="actions">
+            <button nz-button nzType="link" (click)="openEdit(unit)">Editar</button>
+            @if (unit.active) {
+              <button
+                nz-button
+                nzType="link"
+                nzDanger
+                nz-popconfirm
+                [nzPopconfirmTitle]="
+                  '¿Desactivar «' + unit.name + '»? No se podrá usar en registros nuevos.'
+                "
+                nzOkText="Desactivar"
+                nzCancelText="Cancelar"
+                (nzOnConfirm)="toggleActive(unit)"
+              >
+                Desactivar
+              </button>
+            } @else {
+              <button nz-button nzType="link" (click)="toggleActive(unit)">Activar</button>
+            }
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</nz-table>
+
+<ng-template #total let-total>{{ total }} unidades</ng-template>
+
+<erre-unit-form
+  [visible]="formVisible()"
+  [unit]="editing()"
+  (saved)="onSaved($event)"
+  (closed)="formVisible.set(false)"
+/>
