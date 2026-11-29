@@ -1,0 +1,119 @@
+<nz-modal
+  [nzVisible]="visible()"
+  [nzTitle]="editing() ? 'Editar insumo' : 'Nuevo insumo'"
+  [nzOkText]="editing() ? 'Guardar' : 'Crear'"
+  nzCancelText="Cancelar"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="submit()"
+  (nzOnCancel)="closed.emit()"
+>
+  <ng-container *nzModalContent>
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="submit()">
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="item-name">Nombre</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('name') ? 'error' : ''"
+          [nzErrorTip]="message('name')"
+        >
+          <input nz-input id="item-name" formControlName="name" autocomplete="off" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-label nzRequired>Tipo</nz-form-label>
+        <nz-form-control
+          [nzExtra]="
+            editing()
+              ? 'No se puede cambiar.'
+              : 'Comprado: se compra (también lo que se revende). Elaborado: sale de una tanda.'
+          "
+        >
+          <nz-radio-group formControlName="kind">
+            @for (kind of kinds; track kind) {
+              <!-- nz-radio-button renders its own input inside the label -->
+              <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+              <label nz-radio-button [nzValue]="kind">{{ kindLabels[kind] }}</label>
+            }
+          </nz-radio-group>
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="item-category">Categoría</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('categoryId') ? 'error' : ''"
+          [nzErrorTip]="message('categoryId')"
+        >
+          <nz-select
+            id="item-category"
+            formControlName="categoryId"
+            nzShowSearch
+            nzPlaceHolder="Elige una"
+          >
+            @for (category of categoryOptions(); track category.id) {
+              <nz-option [nzValue]="category.id" [nzLabel]="category.name" />
+            }
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="item-unit">Unidad de stock</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('stockUnit') ? 'error' : ''"
+          [nzErrorTip]="message('stockUnit')"
+          [nzExtra]="
+            editing()
+              ? 'No se puede cambiar: el kardex se lleva en esta unidad.'
+              : 'En qué se cuenta el stock. Se recomienda la base: g, ml o unidad.'
+          "
+        >
+          <nz-select
+            id="item-unit"
+            formControlName="stockUnit"
+            nzShowSearch
+            nzPlaceHolder="Elige una"
+          >
+            @if (editing() && !unit()) {
+              <nz-option [nzValue]="item()?.stockUnit" [nzLabel]="item()?.stockUnit ?? ''" />
+            }
+            @for (unit of units(); track unit.code) {
+              <nz-option [nzValue]="unit.code" [nzLabel]="unit.code + ' — ' + unit.name" />
+            }
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="item-minimum">Stock mínimo</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('minimumStock') ? 'error' : ''"
+          [nzErrorTip]="message('minimumStock')"
+          [nzExtra]="
+            stockUnitLabel()
+              ? 'En ' + stockUnitLabel() + '. Por debajo, el stock está bajo.'
+              : 'Por debajo, el stock está bajo.'
+          "
+        >
+          <input nz-input id="item-minimum" formControlName="minimumStock" inputmode="decimal" />
+        </nz-form-control>
+      </nz-form-item>
+
+      @if (counted()) {
+        <nz-form-item>
+          <nz-form-label nzFor="item-grams">Peso de una unidad (g)</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('gramsPerUnit') ? 'error' : ''"
+            [nzErrorTip]="message('gramsPerUnit')"
+            nzExtra="Opcional: para usarlo por peso en las recetas (un huevo ≈ 60 g)."
+          >
+            <input nz-input id="item-grams" formControlName="gramsPerUnit" inputmode="decimal" />
+          </nz-form-control>
+        </nz-form-item>
+      }
+    </form>
+  </ng-container>
+</nz-modal>

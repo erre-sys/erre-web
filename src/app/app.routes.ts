@@ -17,6 +17,18 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/inventory/units/units-page').then((m) => m.UnitsPage),
       },
+      {
+        path: 'inventario/insumos',
+        title: 'Insumos · erre',
+        loadComponent: () =>
+          import('./features/inventory/items/items-page').then((m) => m.ItemsPage),
+      },
+      {
+        path: 'inventario/categorias',
+        title: 'Categorías · erre',
+        loadComponent: () =>
+          import('./features/inventory/categories/categories-page').then((m) => m.CategoriesPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

@@ -1,0 +1,101 @@
+<nz-drawer
+  [nzVisible]="item() !== null"
+  [nzTitle]="'Rendimiento: ' + (item()?.name ?? '')"
+  [nzWidth]="640"
+  (nzOnClose)="closed.emit()"
+>
+  <ng-container *nzDrawerContent>
+    <p class="subtitle">
+      Cuánto se aprovecha de lo que se compra. Si la cebolla rinde 91 %, el kilo útil cuesta más que
+      el kilo comprado. Sin mediciones, el rendimiento es 100 %.
+    </p>
+
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+
+    @if (canEdit()) {
+      <h3>Nueva medición</h3>
+      <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="record()">
+        <div class="measure">
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="gross">Bruto ({{ unitLabel() }})</nz-form-label>
+            <nz-form-control
+              [nzValidateStatus]="message('grossQuantity') ? 'error' : ''"
+              [nzErrorTip]="message('grossQuantity')"
+            >
+              <input nz-input id="gross" formControlName="grossQuantity" inputmode="decimal" />
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="usable"
+              >Aprovechable ({{ unitLabel() }})</nz-form-label
+            >
+            <nz-form-control
+              [nzValidateStatus]="message('usableQuantity') ? 'error' : ''"
+              [nzErrorTip]="message('usableQuantity')"
+            >
+              <input nz-input id="usable" formControlName="usableQuantity" inputmode="decimal" />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+        <nz-form-item>
+          <nz-form-label nzFor="note">Nota</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('note') ? 'error' : ''"
+            [nzErrorTip]="message('note')"
+          >
+            <input
+              nz-input
+              id="note"
+              formControlName="note"
+              placeholder="Ej.: cebolla paiteña pelada"
+            />
+          </nz-form-control>
+        </nz-form-item>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
+          Registrar medición
+        </button>
+      </form>
+    }
+
+    <h3 class="history">Historial</h3>
+    <nz-table
+      #table
+      nzSize="small"
+      [nzData]="yields()"
+      [nzLoading]="loading()"
+      [nzShowPagination]="false"
+      [nzPageSize]="1000"
+      nzNoResult="Sin mediciones: rinde 100 %"
+    >
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th nzAlign="right">Bruto</th>
+          <th nzAlign="right">Aprovechable</th>
+          <th nzAlign="right">Rendimiento</th>
+          <th>Nota</th>
+          <th>Midió</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (measured of table.data; track measured.id; let first = $first) {
+          <tr>
+            <td>{{ measured.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td nzAlign="right">{{ measured.grossQuantity }}</td>
+            <td nzAlign="right">{{ measured.usableQuantity }}</td>
+            <td nzAlign="right">
+              {{ measured.yieldPercent }} %
+              @if (first) {
+                <nz-tag nzColor="green">Vigente</nz-tag>
+              }
+            </td>
+            <td>{{ measured.note ?? '' }}</td>
+            <td>{{ measured.createdBy }}</td>
+          </tr>
+        }
+      </tbody>
+    </nz-table>
+  </ng-container>
+</nz-drawer>

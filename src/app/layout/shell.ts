@@ -42,7 +42,11 @@ export class Shell {
     {
       label: 'Inventario',
       icon: 'inbox',
-      children: [{ label: 'Unidades', icon: '', link: '/inventario/unidades' }],
+      children: [
+        { label: 'Insumos', icon: '', link: '/inventario/insumos' },
+        { label: 'Categorías', icon: '', link: '/inventario/categorias' },
+        { label: 'Unidades', icon: '', link: '/inventario/unidades' },
+      ],
     },
   ];
 

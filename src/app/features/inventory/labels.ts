@@ -1,4 +1,4 @@
-import { Dimension } from '../../api/generated/inventory';
+import { Dimension, ItemKind } from '../../api/generated/inventory';
 
 /** Spanish names of the dimensions of a unit. */
 export const DIMENSION_LABELS: Record<Dimension, string> = {
@@ -22,3 +22,11 @@ export const DIMENSION_BASE_LABEL: Record<Dimension, string> = {
 };
 
 export const DIMENSIONS = Object.keys(DIMENSION_LABELS) as Dimension[];
+
+/** Spanish names of the item kinds. */
+export const KIND_LABELS: Record<ItemKind, string> = {
+  PURCHASED: 'Comprado',
+  PREPARED: 'Elaborado',
+};
+
+export const KINDS = Object.keys(KIND_LABELS) as ItemKind[];
