@@ -88,17 +88,18 @@ h3.history {
   margin-top: 1.5rem;
 }
 
-/* Two fields side by side in a form; one below the other on a phone. */
+/*
+ * Two fields side by side in a form, in two equal columns so every row lines up with the others;
+ * one below the other on a phone. Fields align at the top, so a help text under one field does not
+ * push the field next to it.
+ */
 .form-row {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  align-items: start;
 
-  .narrow {
-    flex: 1 1 140px;
-  }
-
-  .wide {
-    flex: 2 1 220px;
+  @media (max-width: 575px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
