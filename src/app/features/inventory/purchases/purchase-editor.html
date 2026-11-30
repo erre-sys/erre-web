@@ -1,0 +1,330 @@
+<div class="page-header">
+  <div>
+    <a routerLink="/inventario/compras" class="back">
+      <nz-icon nzType="arrow-left" />
+      Compras
+    </a>
+    <h1>
+      @if (purchase(); as current) {
+        Compra {{ current.number }}
+        <nz-tag [nzColor]="status()?.color">{{ status()?.label }}</nz-tag>
+      } @else {
+        Nueva compra
+      }
+    </h1>
+  </div>
+  @if (editable()) {
+    <div class="actions-bar">
+      <button nz-button [nzLoading]="saving()" (click)="save()">Guardar borrador</button>
+      <button
+        nz-button
+        nzType="primary"
+        [nzLoading]="saving()"
+        nz-popconfirm
+        nzPopconfirmTitle="Al confirmar entra el stock y la compra ya no se puede editar. ¿Confirmar?"
+        nzOkText="Confirmar"
+        nzCancelText="Cancelar"
+        (nzOnConfirm)="confirm()"
+      >
+        Confirmar
+      </button>
+      @if (purchase()) {
+        <button nz-button nzDanger (click)="voidVisible.set(true)">Anular</button>
+      }
+    </div>
+  } @else if (isAdmin() && purchase()?.status === 'CONFIRMED') {
+    <button nz-button nzDanger (click)="voidVisible.set(true)">Anular</button>
+  }
+</div>
+
+@if (error()) {
+  <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+}
+
+@if (editable()) {
+  <form nz-form nzLayout="vertical" [formGroup]="form" class="panel">
+    <div class="header-grid">
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="purchase-supplier">Proveedor</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="headerMessage('supplierId') ? 'error' : ''"
+          [nzErrorTip]="headerMessage('supplierId')"
+        >
+          <nz-select
+            id="purchase-supplier"
+            formControlName="supplierId"
+            nzShowSearch
+            nzPlaceHolder="Elige uno"
+          >
+            @for (supplier of suppliers(); track supplier.id) {
+              <nz-option [nzValue]="supplier.id" [nzLabel]="supplier.legalName" />
+            }
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="purchase-date">Fecha de la factura</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="headerMessage('date') ? 'error' : ''"
+          [nzErrorTip]="headerMessage('date')"
+        >
+          <input nz-input id="purchase-date" type="date" formControlName="date" />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label nzFor="purchase-invoice">Nº de factura</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="headerMessage('invoiceNumber') ? 'error' : ''"
+          [nzErrorTip]="headerMessage('invoiceNumber')"
+        >
+          <input
+            nz-input
+            id="purchase-invoice"
+            formControlName="invoiceNumber"
+            placeholder="001-002-000012345"
+          />
+        </nz-form-control>
+      </nz-form-item>
+    </div>
+
+    <h2>Líneas</h2>
+    <p class="subtitle">
+      Precio por unidad <strong>sin IVA</strong>, como en la factura. La bonificación es lo que
+      llegó gratis: su costo se reparte entre todo lo recibido.
+    </p>
+    <div class="lines" formArrayName="items">
+      @for (line of lines.controls; track line; let index = $index) {
+        <div class="line" [formGroupName]="index">
+          <nz-form-item class="item">
+            <nz-form-label nzRequired>Insumo</nz-form-label>
+            <nz-form-control
+              [nzValidateStatus]="message(line.get('itemId'), 'itemId') ? 'error' : ''"
+              [nzErrorTip]="message(line.get('itemId'), 'itemId')"
+            >
+              <nz-select
+                formControlName="itemId"
+                nzShowSearch
+                nzPlaceHolder="Elige uno"
+                [attr.aria-label]="'Insumo de la línea ' + (index + 1)"
+                (ngModelChange)="onItem(index, $event)"
+              >
+                @for (item of items(); track item.id) {
+                  <nz-option [nzValue]="item.id" [nzLabel]="item.name" />
+                }
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzRequired>Unidad</nz-form-label>
+            <nz-form-control
+              [nzValidateStatus]="message(line.get('unit'), 'unit') ? 'error' : ''"
+              [nzErrorTip]="message(line.get('unit'), 'unit')"
+            >
+              <nz-select
+                formControlName="unit"
+                [attr.aria-label]="'Unidad de la línea ' + (index + 1)"
+              >
+                @for (unit of unitsFor(index); track unit.code) {
+                  <nz-option [nzValue]="unit.code" [nzLabel]="unit.code" />
+                }
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzRequired>Cantidad</nz-form-label>
+            <nz-form-control
+              [nzValidateStatus]="message(line.get('quantity'), 'quantity') ? 'error' : ''"
+              [nzErrorTip]="message(line.get('quantity'), 'quantity')"
+            >
+              <input nz-input formControlName="quantity" inputmode="decimal" />
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label>Bonificación</nz-form-label>
+            <nz-form-control
+              [nzValidateStatus]="
+                message(line.get('bonusQuantity'), 'bonusQuantity') ? 'error' : ''
+              "
+              [nzErrorTip]="message(line.get('bonusQuantity'), 'bonusQuantity')"
+            >
+              <input nz-input formControlName="bonusQuantity" inputmode="decimal" placeholder="0" />
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzRequired>Precio</nz-form-label>
+            <nz-form-control
+              [nzValidateStatus]="message(line.get('unitPrice'), 'unitPrice') ? 'error' : ''"
+              [nzErrorTip]="message(line.get('unitPrice'), 'unitPrice')"
+            >
+              <input nz-input formControlName="unitPrice" inputmode="decimal" />
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzRequired>IVA %</nz-form-label>
+            <nz-form-control
+              [nzValidateStatus]="message(line.get('vatRate'), 'vatRate') ? 'error' : ''"
+              [nzErrorTip]="message(line.get('vatRate'), 'vatRate')"
+            >
+              <nz-select
+                formControlName="vatRate"
+                [attr.aria-label]="'IVA de la línea ' + (index + 1)"
+              >
+                @for (rate of vatRates; track rate) {
+                  <nz-option [nzValue]="rate" [nzLabel]="rate + ' %'" />
+                }
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+          <div class="amount">
+            <span class="hint">Total</span>
+            <strong>$ {{ lineAmounts(index).total.toFixed(2) }}</strong>
+          </div>
+          <button
+            nz-button
+            nzType="text"
+            nzDanger
+            nz-tooltip
+            nzTooltipTitle="Quitar la línea"
+            aria-label="Quitar la línea"
+            [disabled]="lines.length === 1"
+            (click)="removeLine(index)"
+          >
+            <nz-icon nzType="delete" />
+          </button>
+        </div>
+      }
+    </div>
+    <button nz-button nzType="dashed" class="add-line" (click)="addLine()">
+      <nz-icon nzType="plus" />
+      Agregar línea
+    </button>
+
+    <nz-form-item>
+      <nz-form-label nzFor="purchase-notes">Notas</nz-form-label>
+      <nz-form-control
+        [nzValidateStatus]="headerMessage('notes') ? 'error' : ''"
+        [nzErrorTip]="headerMessage('notes')"
+      >
+        <textarea nz-input id="purchase-notes" formControlName="notes" rows="2"></textarea>
+      </nz-form-control>
+    </nz-form-item>
+
+    <dl class="totals">
+      <dt>Subtotal sin IVA</dt>
+      <dd>$ {{ totals().net.toFixed(2) }}</dd>
+      <dt>IVA</dt>
+      <dd>$ {{ totals().vat.toFixed(2) }}</dd>
+      <dt>Total</dt>
+      <dd>
+        <strong>$ {{ totals().total.toFixed(2) }}</strong>
+      </dd>
+    </dl>
+  </form>
+} @else if (purchase(); as current) {
+  <div class="panel">
+    <nz-descriptions nzBordered [nzColumn]="{ xxl: 3, xl: 3, lg: 3, md: 2, sm: 1, xs: 1 }">
+      <nz-descriptions-item nzTitle="Proveedor">{{
+        current.supplier.legalName
+      }}</nz-descriptions-item>
+      <nz-descriptions-item nzTitle="Fecha">{{ day(current.date) }}</nz-descriptions-item>
+      <nz-descriptions-item nzTitle="Vence">{{ day(current.dueDate) }}</nz-descriptions-item>
+      <nz-descriptions-item nzTitle="Factura">{{
+        current.invoiceNumber ?? '—'
+      }}</nz-descriptions-item>
+      @if (current.confirmedBy) {
+        <nz-descriptions-item nzTitle="Confirmada por">{{
+          current.confirmedBy
+        }}</nz-descriptions-item>
+      }
+      @if (current.voidReason) {
+        <nz-descriptions-item nzTitle="Anulada por">
+          {{ current.voidedBy }}: {{ current.voidReason }}
+        </nz-descriptions-item>
+      }
+      @if (current.notes) {
+        <nz-descriptions-item nzTitle="Notas">{{ current.notes }}</nz-descriptions-item>
+      }
+    </nz-descriptions>
+
+    <nz-table
+      class="detail"
+      [nzData]="current.items"
+      [nzShowPagination]="false"
+      [nzScroll]="{ x: 'max-content' }"
+      nzSize="small"
+    >
+      <thead>
+        <tr>
+          <th>Insumo</th>
+          <th nzAlign="right">Cantidad</th>
+          <th nzAlign="right">Bonificación</th>
+          <th nzAlign="right">Precio sin IVA</th>
+          <th nzAlign="right">IVA</th>
+          <th nzAlign="right">Total</th>
+          <th nzAlign="right">Recibido</th>
+          <th nzAlign="right">Costo unitario</th>
+          <th nzAlign="right">Con IVA</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (line of current.items; track line.line) {
+          <tr>
+            <td>{{ line.item.name }}</td>
+            <td nzAlign="right">{{ line.quantity }} {{ line.unit }}</td>
+            <td nzAlign="right">{{ line.bonusQuantity }} {{ line.unit }}</td>
+            <td nzAlign="right">$ {{ line.unitPrice }}</td>
+            <td nzAlign="right">{{ line.vatRate }} %</td>
+            <td nzAlign="right">$ {{ line.total }}</td>
+            <td nzAlign="right">{{ line.stockQuantity }} {{ line.stockUnit }}</td>
+            <td nzAlign="right">$ {{ line.unitCost }} / {{ line.stockUnit }}</td>
+            <td nzAlign="right">$ {{ line.unitCostWithVat }}</td>
+          </tr>
+        }
+      </tbody>
+    </nz-table>
+
+    <dl class="totals">
+      <dt>Subtotal sin IVA</dt>
+      <dd>$ {{ current.net }}</dd>
+      <dt>IVA</dt>
+      <dd>$ {{ current.vat }}</dd>
+      <dt>Total</dt>
+      <dd>
+        <strong>$ {{ current.total }}</strong>
+      </dd>
+    </dl>
+  </div>
+} @else if (loading()) {
+  <p class="subtitle">Cargando…</p>
+}
+
+<nz-modal
+  [nzVisible]="voidVisible()"
+  nzTitle="Anular la compra"
+  nzOkText="Anular"
+  nzOkDanger
+  nzCancelText="Cancelar"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="voidIt()"
+  (nzOnCancel)="voidVisible.set(false)"
+>
+  <ng-container *nzModalContent>
+    @if (purchase()?.status === 'CONFIRMED') {
+      <nz-alert
+        class="form-alert"
+        nzType="warning"
+        nzShowIcon
+        nzMessage="Su stock sale al costo con que entró. Si ya se usó, no se podrá anular."
+      />
+    }
+    <nz-form-item>
+      <nz-form-label nzRequired nzFor="void-reason">Motivo</nz-form-label>
+      <nz-form-control
+        [nzValidateStatus]="voidReason.touched && voidReason.invalid ? 'error' : ''"
+        nzErrorTip="Escribe el motivo (hasta 200 caracteres)."
+      >
+        <input nz-input id="void-reason" [formControl]="voidReason" />
+      </nz-form-control>
+    </nz-form-item>
+  </ng-container>
+</nz-modal>

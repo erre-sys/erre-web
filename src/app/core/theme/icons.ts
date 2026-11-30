@@ -1,4 +1,13 @@
 import {
+  AuditOutline,
+  MinusCircleOutline,
+  HistoryOutline,
+  ExperimentOutline,
+  DatabaseOutline,
+  ShoppingCartOutline,
+  EyeOutline,
+  DeleteOutline,
+  ArrowLeftOutline,
   CalculatorOutline,
   CheckCircleOutline,
   CloseCircleOutline,
@@ -24,6 +33,15 @@ import {
  * runtime.
  */
 export const ICONS = [
+  AuditOutline,
+  MinusCircleOutline,
+  HistoryOutline,
+  ExperimentOutline,
+  DatabaseOutline,
+  ShoppingCartOutline,
+  EyeOutline,
+  DeleteOutline,
+  ArrowLeftOutline,
   CalculatorOutline,
   CheckCircleOutline,
   CloseCircleOutline,

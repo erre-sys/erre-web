@@ -48,6 +48,12 @@ export class Shell {
       label: 'Inventario',
       icon: 'inbox',
       children: [
+        {
+          label: 'Compras',
+          icon: 'shopping-cart',
+          link: '/inventario/compras',
+          roles: ['ADMIN', 'CAJERO'],
+        },
         { label: 'Insumos', icon: 'shopping', link: '/inventario/insumos' },
         { label: 'Categorías', icon: 'tags', link: '/inventario/categorias' },
         { label: 'Unidades', icon: 'calculator', link: '/inventario/unidades' },

@@ -30,6 +30,24 @@ export const routes: Routes = [
           import('./features/inventory/categories/categories-page').then((m) => m.CategoriesPage),
       },
       {
+        path: 'inventario/compras',
+        title: 'Compras · erre',
+        loadComponent: () =>
+          import('./features/inventory/purchases/purchases-page').then((m) => m.PurchasesPage),
+      },
+      {
+        path: 'inventario/compras/nueva',
+        title: 'Nueva compra · erre',
+        loadComponent: () =>
+          import('./features/inventory/purchases/purchase-editor').then((m) => m.PurchaseEditor),
+      },
+      {
+        path: 'inventario/compras/:id',
+        title: 'Compra · erre',
+        loadComponent: () =>
+          import('./features/inventory/purchases/purchase-editor').then((m) => m.PurchaseEditor),
+      },
+      {
         path: 'inventario/proveedores',
         title: 'Proveedores · erre',
         loadComponent: () =>
