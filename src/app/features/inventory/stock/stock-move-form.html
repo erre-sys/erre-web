@@ -1,0 +1,79 @@
+<nz-modal
+  [nzVisible]="entry() !== null"
+  [nzTitle]="title() + ': ' + (entry()?.item?.name ?? '')"
+  [nzOkText]="kind() === 'output' ? 'Registrar salida' : 'Ajustar'"
+  nzCancelText="Cancelar"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="submit()"
+  (nzOnCancel)="closed.emit()"
+>
+  <ng-container *nzModalContent>
+    @if (entry(); as current) {
+      <p class="subtitle">
+        Hay <strong>{{ current.quantity }} {{ current.stockUnit }}</strong> a $
+        {{ current.averageCost }} por {{ current.stockUnit }}.
+        @if (kind() === 'adjustment') {
+          Escribe lo que contaste: la diferencia entra o sale a ese costo.
+        }
+      </p>
+    }
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="submit()">
+      @if (kind() === 'output') {
+        <nz-form-item>
+          <nz-form-label>Tipo</nz-form-label>
+          <nz-form-control>
+            <nz-radio-group formControlName="reason">
+              <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+              <label nz-radio-button nzValue="CONSUMPTION">Consumo</label>
+              <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+              <label nz-radio-button nzValue="WASTE">Merma</label>
+            </nz-radio-group>
+          </nz-form-control>
+        </nz-form-item>
+      }
+      <div class="form-row">
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="move-quantity">
+            {{ kind() === 'output' ? 'Cantidad' : 'Cantidad contada' }}
+          </nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('quantity') ? 'error' : ''"
+            [nzErrorTip]="message('quantity')"
+          >
+            <input nz-input id="move-quantity" formControlName="quantity" inputmode="decimal" />
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="move-unit">Unidad</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('unit') ? 'error' : ''"
+            [nzErrorTip]="message('unit')"
+          >
+            <nz-select id="move-unit" formControlName="unit">
+              @for (unit of unitOptions(); track unit.code) {
+                <nz-option [nzValue]="unit.code" [nzLabel]="unit.code + ' — ' + unit.name" />
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+      <nz-form-item>
+        <nz-form-label [nzRequired]="noteRequired()" nzFor="move-note">Motivo</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('note') ? 'error' : ''"
+          [nzErrorTip]="message('note')"
+        >
+          <input
+            nz-input
+            id="move-note"
+            formControlName="note"
+            [placeholder]="kind() === 'output' ? 'Se rompieron al descargar' : 'Conteo del lunes'"
+          />
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  </ng-container>
+</nz-modal>

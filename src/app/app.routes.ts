@@ -48,6 +48,20 @@ export const routes: Routes = [
           import('./features/inventory/purchases/purchase-editor').then((m) => m.PurchaseEditor),
       },
       {
+        path: 'inventario/stock',
+        title: 'Stock · erre',
+        loadComponent: () =>
+          import('./features/inventory/stock/stock-page').then((m) => m.StockPage),
+      },
+      {
+        path: 'inventario/produccion',
+        title: 'Producción · erre',
+        loadComponent: () =>
+          import('./features/inventory/productions/productions-page').then(
+            (m) => m.ProductionsPage,
+          ),
+      },
+      {
         path: 'inventario/proveedores',
         title: 'Proveedores · erre',
         loadComponent: () =>

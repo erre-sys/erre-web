@@ -110,3 +110,15 @@ h3.history {
     display: none;
   }
 }
+
+/* A consumption of a production: item, quantity, unit and the remove button. */
+.consumption {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: start;
+}
+
+.note {
+  margin-top: 1rem;
+}

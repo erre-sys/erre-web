@@ -1,0 +1,173 @@
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { NzAlertModule } from 'ng-zorro-antd/alert';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzFormModule } from 'ng-zorro-antd/form';
+import { NzIconModule } from 'ng-zorro-antd/icon';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzModalModule } from 'ng-zorro-antd/modal';
+import { NzSelectModule } from 'ng-zorro-antd/select';
+import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
+import { Item, Production, Unit } from '../../../api/generated/inventory';
+import { ItemsApi } from '../../../api/inventory/items-api';
+import { StockApi } from '../../../api/inventory/stock-api';
+import { UnitsApi } from '../../../api/inventory/units-api';
+import { problemMessage } from '../../../api/problem';
+import { applyServerErrors } from '../../../shared/forms/server-errors';
+
+const QUANTITY = /^\d{1,12}(\.\d{1,3})?$/;
+
+function positive(control: AbstractControl): { positive: true } | null {
+  return control.value !== '' && Number(control.value) <= 0 ? { positive: true } : null;
+}
+
+/** Dialog to register a batch: the PREPARED item and what it used, each in any unit of its kind. */
+@Component({
+  selector: 'erre-production-form',
+  imports: [
+    ReactiveFormsModule,
+    NzAlertModule,
+    NzButtonModule,
+    NzFormModule,
+    NzIconModule,
+    NzInputModule,
+    NzModalModule,
+    NzSelectModule,
+    NzTooltipModule,
+  ],
+  templateUrl: './production-form.html',
+})
+export class ProductionForm {
+  private readonly api = inject(StockApi);
+  private readonly fb = inject(FormBuilder).nonNullable;
+
+  readonly visible = input(false);
+  readonly produced = output<Production>();
+  readonly closed = output<void>();
+
+  protected readonly saving = signal(false);
+  protected readonly error = signal('');
+  protected readonly items = signal<Item[]>([]);
+  protected readonly units = signal<Unit[]>([]);
+  protected readonly prepared = computed(() =>
+    this.items().filter((item) => item.kind === 'PREPARED'),
+  );
+
+  protected readonly form = this.fb.group({
+    itemId: ['', Validators.required],
+    quantity: ['', [Validators.required, Validators.pattern(QUANTITY), positive]],
+    unit: ['', Validators.required],
+    note: ['', Validators.maxLength(200)],
+    consumptions: this.fb.array([this.used()]),
+  });
+
+  private readonly producedId = toSignal(this.form.controls.itemId.valueChanges, {
+    initialValue: '',
+  });
+
+  constructor() {
+    inject(ItemsApi)
+      .list({ active: true, size: 100, sort: 'name,asc' })
+      .subscribe({ next: (page) => this.items.set(page.content) });
+    inject(UnitsApi)
+      .list({ active: true, size: 100, sort: 'code,asc' })
+      .subscribe({ next: (page) => this.units.set(page.content) });
+    effect(() => {
+      if (this.visible()) {
+        this.error.set('');
+        this.form.reset();
+        this.lines.clear();
+        this.lines.push(this.used());
+      }
+    });
+  }
+
+  protected get lines(): FormArray<FormGroup> {
+    return this.form.controls.consumptions as unknown as FormArray<FormGroup>;
+  }
+
+  /** What a batch can use: any active item but the one produced. */
+  protected consumable(): Item[] {
+    return this.items().filter((item) => item.id !== this.producedId());
+  }
+
+  protected unitsOf(itemId: string): Unit[] {
+    const item = this.items().find((candidate) => candidate.id === itemId);
+    return item ? this.units().filter((unit) => unit.dimension === item.dimension) : [];
+  }
+
+  /** The unit starts as the stock unit of the item chosen. */
+  protected onItem(control: AbstractControl, itemId: string): void {
+    const item = this.items().find((candidate) => candidate.id === itemId);
+    control.get('unit')?.setValue(item?.stockUnit ?? '');
+  }
+
+  protected addLine(): void {
+    this.lines.push(this.used());
+  }
+
+  protected removeLine(index: number): void {
+    if (this.lines.length > 1) {
+      this.lines.removeAt(index);
+    }
+  }
+
+  protected invalid(control: AbstractControl | null): boolean {
+    return !!control && control.invalid && (control.touched || control.dirty);
+  }
+
+  protected serverError(control: AbstractControl | null): string {
+    const message = control?.errors?.['server'];
+    return typeof message === 'string' ? message : '';
+  }
+
+  protected submit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const value = this.form.getRawValue();
+    this.saving.set(true);
+    this.error.set('');
+    this.api
+      .produce({
+        itemId: value.itemId,
+        quantity: value.quantity,
+        unit: value.unit,
+        ...(value.note.trim() ? { note: value.note.trim() } : {}),
+        consumptions: this.lines.getRawValue().map((line) => ({
+          itemId: line['itemId'],
+          quantity: line['quantity'],
+          unit: line['unit'],
+        })),
+      })
+      .subscribe({
+        next: (production) => {
+          this.saving.set(false);
+          this.produced.emit(production);
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          if (!applyServerErrors(this.form, error)) {
+            this.error.set(problemMessage(error));
+          }
+        },
+      });
+  }
+
+  private used(): FormGroup {
+    return this.fb.group({
+      itemId: ['', Validators.required],
+      quantity: ['', [Validators.required, Validators.pattern(QUANTITY), positive]],
+      unit: ['', Validators.required],
+    });
+  }
+}

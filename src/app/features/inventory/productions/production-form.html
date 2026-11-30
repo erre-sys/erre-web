@@ -1,0 +1,144 @@
+<nz-modal
+  [nzVisible]="visible()"
+  nzTitle="Nueva producción"
+  nzOkText="Registrar"
+  nzCancelText="Cancelar"
+  nzWidth="720px"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="submit()"
+  (nzOnCancel)="closed.emit()"
+>
+  <ng-container *nzModalContent>
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="form-row">
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="production-item">Insumo elaborado</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="invalid(form.get('itemId')) ? 'error' : ''"
+            [nzErrorTip]="serverError(form.get('itemId')) || 'Elige el insumo elaborado.'"
+          >
+            <nz-select
+              id="production-item"
+              formControlName="itemId"
+              nzShowSearch
+              nzPlaceHolder="Elige uno"
+              (ngModelChange)="onItem(form, $event)"
+            >
+              @for (item of prepared(); track item.id) {
+                <nz-option [nzValue]="item.id" [nzLabel]="item.name" />
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+        <div class="form-row">
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="production-quantity">Producido</nz-form-label>
+            <nz-form-control
+              [nzValidateStatus]="invalid(form.get('quantity')) ? 'error' : ''"
+              [nzErrorTip]="
+                serverError(form.get('quantity')) || 'Mayor que cero, hasta 3 decimales.'
+              "
+            >
+              <input
+                nz-input
+                id="production-quantity"
+                formControlName="quantity"
+                inputmode="decimal"
+              />
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="production-unit">Unidad</nz-form-label>
+            <nz-form-control>
+              <nz-select id="production-unit" formControlName="unit">
+                @for (unit of unitsOf(form.controls.itemId.value); track unit.code) {
+                  <nz-option [nzValue]="unit.code" [nzLabel]="unit.code" />
+                }
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+      </div>
+
+      <h3>Lo que usó</h3>
+      <div formArrayName="consumptions">
+        @for (line of lines.controls; track line; let index = $index) {
+          <div class="consumption" [formGroupName]="index">
+            <nz-form-item>
+              <nz-form-control
+                [nzValidateStatus]="invalid(line.get('itemId')) ? 'error' : ''"
+                [nzErrorTip]="serverError(line.get('itemId')) || 'Elige un insumo.'"
+              >
+                <nz-select
+                  formControlName="itemId"
+                  nzShowSearch
+                  nzPlaceHolder="Insumo"
+                  [attr.aria-label]="'Insumo usado ' + (index + 1)"
+                  (ngModelChange)="onItem(line, $event)"
+                >
+                  @for (item of consumable(); track item.id) {
+                    <nz-option [nzValue]="item.id" [nzLabel]="item.name" />
+                  }
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-control
+                [nzValidateStatus]="invalid(line.get('quantity')) ? 'error' : ''"
+                [nzErrorTip]="serverError(line.get('quantity')) || 'Mayor que cero.'"
+              >
+                <input
+                  nz-input
+                  formControlName="quantity"
+                  inputmode="decimal"
+                  placeholder="Cantidad"
+                  [attr.aria-label]="'Cantidad usada ' + (index + 1)"
+                />
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-control>
+                <nz-select formControlName="unit" [attr.aria-label]="'Unidad ' + (index + 1)">
+                  @for (unit of unitsOf(line.get('itemId')?.value); track unit.code) {
+                    <nz-option [nzValue]="unit.code" [nzLabel]="unit.code" />
+                  }
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+            <button
+              nz-button
+              nzType="text"
+              nzDanger
+              nz-tooltip
+              nzTooltipTitle="Quitar"
+              aria-label="Quitar"
+              [disabled]="lines.length === 1"
+              (click)="removeLine(index)"
+            >
+              <nz-icon nzType="delete" />
+            </button>
+          </div>
+        }
+      </div>
+      <button nz-button nzType="dashed" (click)="addLine()">
+        <nz-icon nzType="plus" />
+        Agregar insumo
+      </button>
+
+      <nz-form-item class="note">
+        <nz-form-label nzFor="production-note">Nota</nz-form-label>
+        <nz-form-control>
+          <input
+            nz-input
+            id="production-note"
+            formControlName="note"
+            placeholder="Tanda de la mañana"
+          />
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  </ng-container>
+</nz-modal>

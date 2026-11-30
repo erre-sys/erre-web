@@ -1,0 +1,38 @@
+<div class="page-header">
+  <div>
+    <h1>Producción</h1>
+    <p class="subtitle">
+      Cada tanda de un insumo elaborado: lo que usó sale a su costo promedio y lo producido entra
+      con la suma.
+    </p>
+  </div>
+  @if (canProduce()) {
+    <button
+      nz-button
+      nzType="primary"
+      aria-label="Nueva producción"
+      (click)="formVisible.set(true)"
+    >
+      <nz-icon nzType="plus" />
+      <span class="new-label">Nueva</span>
+    </button>
+  }
+</div>
+
+<erre-data-table
+  [list]="list"
+  [columns]="columns"
+  [trackBy]="id"
+  totalLabel="producciones"
+  noResult="Todavía no hay producciones"
+>
+  <ng-template erreCell="consumptions" let-production>
+    <span class="hint">{{ used(production) }}</span>
+  </ng-template>
+</erre-data-table>
+
+<erre-production-form
+  [visible]="formVisible()"
+  (produced)="onProduced($event)"
+  (closed)="formVisible.set(false)"
+/>
