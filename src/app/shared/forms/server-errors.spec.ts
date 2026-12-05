@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormControl, FormGroup } from '@angular/forms';
+import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { applyServerErrors, controlError } from './server-errors';
 
 function validationProblem(errors: { field: string; message: string }[]) {
@@ -21,6 +21,23 @@ describe('server errors', () => {
     expect(applied).toBe(true);
     expect(controlError(form, 'code', {})).toBe('Usa minúsculas.');
     expect(form.controls.name.errors).toBeNull();
+  });
+
+  it('puts the error of a row of a list on the control of that row', () => {
+    const form = new FormGroup({
+      items: new FormArray([
+        new FormGroup({ unit: new FormControl('kg') }),
+        new FormGroup({ unit: new FormControl('l') }),
+      ]),
+    });
+
+    applyServerErrors(
+      form,
+      validationProblem([{ field: 'items[1].unit', message: 'No es de la misma dimensión.' }]),
+    );
+
+    expect(controlError(form, 'items.1.unit', {})).toBe('No es de la misma dimensión.');
+    expect(form.get('items.0.unit')?.errors).toBeNull();
   });
 
   it('reports when no field matches, so the page shows the general message', () => {

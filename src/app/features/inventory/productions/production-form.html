@@ -128,6 +128,37 @@
         Agregar insumo
       </button>
 
+      @if (producedWithLots()) {
+        <div class="form-row">
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="production-expiry">Vence</nz-form-label>
+            <nz-form-control
+              [nzValidateStatus]="invalid(form.get('expiryDate')) ? 'error' : ''"
+              [nzErrorTip]="
+                serverError(form.get('expiryDate')) ||
+                'Este insumo se controla por lotes: escribe la fecha.'
+              "
+            >
+              <input nz-input id="production-expiry" type="date" formControlName="expiryDate" />
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzFor="production-lot">Lote</nz-form-label>
+            <nz-form-control
+              [nzValidateStatus]="invalid(form.get('lotCode')) ? 'error' : ''"
+              [nzErrorTip]="serverError(form.get('lotCode')) || 'Hasta 40 caracteres.'"
+            >
+              <input
+                nz-input
+                id="production-lot"
+                formControlName="lotCode"
+                placeholder="Opcional"
+              />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+      }
+
       <nz-form-item class="note">
         <nz-form-label nzFor="production-note">Nota</nz-form-label>
         <nz-form-control>

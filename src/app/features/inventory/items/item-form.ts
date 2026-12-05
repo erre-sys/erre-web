@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, output, signal } from '@ang
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
+import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule } from 'ng-zorro-antd/modal';
@@ -40,6 +41,7 @@ const MESSAGES: Record<string, Record<string, string>> = {
   imports: [
     ReactiveFormsModule,
     NzModalModule,
+    NzCheckboxModule,
     NzFormModule,
     NzInputModule,
     NzSelectModule,
@@ -79,6 +81,7 @@ export class ItemForm {
           control.value && Number(control.value) <= 0 ? { positive: true } : null,
       ],
     ],
+    tracksLots: [false],
   });
 
   private readonly stockUnitCode = toSignal(this.form.controls.stockUnit.valueChanges, {
@@ -115,7 +118,14 @@ export class ItemForm {
         stockUnit: item?.stockUnit ?? '',
         minimumStock: item?.minimumStock ?? '0',
         gramsPerUnit: item?.gramsPerUnit ?? '',
+        tracksLots: item?.tracksLots ?? false,
       });
+      // Once with lots, an item keeps them
+      if (item?.tracksLots) {
+        this.form.controls.tracksLots.disable();
+      } else {
+        this.form.controls.tracksLots.enable();
+      }
       for (const field of ['kind', 'stockUnit'] as const) {
         if (item) {
           this.form.controls[field].disable();
@@ -169,6 +179,7 @@ export class ItemForm {
             stockUnit: value.stockUnit,
             minimumStock: value.minimumStock,
             ...(grams ? { gramsPerUnit: grams } : {}),
+            ...(value.tracksLots ? { tracksLots: true } : {}),
           });
     request.subscribe({
       next: (result) => {
@@ -190,7 +201,7 @@ export class ItemForm {
   private changes(
     item: Item,
     name: string,
-    value: { categoryId: string; minimumStock: string },
+    value: { categoryId: string; minimumStock: string; tracksLots: boolean },
     grams: string | null,
   ): ItemPatch {
     const patch: ItemPatch = {};
@@ -205,6 +216,9 @@ export class ItemForm {
     }
     if ((grams ?? null) !== (item.gramsPerUnit ?? null)) {
       patch.gramsPerUnit = grams;
+    }
+    if (value.tracksLots && !item.tracksLots) {
+      patch.tracksLots = true;
     }
     return patch;
   }

@@ -206,6 +206,38 @@
           >
             <nz-icon nzType="delete" />
           </button>
+          @if (tracksLots(index)) {
+            <div class="lot">
+              <nz-form-item>
+                <nz-form-label nzRequired>Vence</nz-form-label>
+                <nz-form-control
+                  [nzValidateStatus]="message(line.get('expiryDate'), 'expiryDate') ? 'error' : ''"
+                  [nzErrorTip]="message(line.get('expiryDate'), 'expiryDate')"
+                >
+                  <input
+                    nz-input
+                    type="date"
+                    formControlName="expiryDate"
+                    [attr.aria-label]="'Vencimiento de la línea ' + (index + 1)"
+                  />
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Lote</nz-form-label>
+                <nz-form-control
+                  [nzValidateStatus]="message(line.get('lotCode'), 'lotCode') ? 'error' : ''"
+                  [nzErrorTip]="message(line.get('lotCode'), 'lotCode')"
+                >
+                  <input
+                    nz-input
+                    formControlName="lotCode"
+                    placeholder="Opcional"
+                    [attr.aria-label]="'Lote de la línea ' + (index + 1)"
+                  />
+                </nz-form-control>
+              </nz-form-item>
+            </div>
+          }
         </div>
       }
     </div>
@@ -279,6 +311,10 @@
           <th nzAlign="right">Recibido</th>
           <th nzAlign="right">Costo unitario</th>
           <th nzAlign="right">Con IVA</th>
+          @if (hasLots()) {
+            <th>Lote</th>
+            <th>Vence</th>
+          }
         </tr>
       </thead>
       <tbody>
@@ -293,6 +329,10 @@
             <td nzAlign="right">{{ line.stockQuantity }} {{ line.stockUnit }}</td>
             <td nzAlign="right">$ {{ line.unitCost }} / {{ line.stockUnit }}</td>
             <td nzAlign="right">$ {{ line.unitCostWithVat }}</td>
+            @if (hasLots()) {
+              <td>{{ line.lotCode ?? '—' }}</td>
+              <td>{{ line.expiryDate ? day(line.expiryDate) : '—' }}</td>
+            }
           </tr>
         }
       </tbody>
