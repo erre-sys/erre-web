@@ -1,0 +1,264 @@
+<div class="page-header">
+  <div>
+    <h1>Pagos a proveedores</h1>
+    <p class="subtitle">
+      Lo que se debe a cada proveedor y los pagos hechos. Un pago cubre una o varias compras
+      confirmadas; anularlo hace que vuelvan a deberse.
+    </p>
+  </div>
+  @if (canPay()) {
+    <button nz-button nzType="primary" aria-label="Nuevo pago" (click)="pay()">
+      <nz-icon nzType="plus" />
+      <span class="new-label">Nuevo</span>
+    </button>
+  }
+</div>
+
+<section class="panel payables" aria-label="Por pagar">
+  <h2>Por pagar</h2>
+  @if (payablesError()) {
+    <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="payablesError()" />
+  }
+  <nz-table
+    [nzData]="payables()"
+    [nzShowPagination]="false"
+    [nzScroll]="{ x: 'max-content' }"
+    nzSize="small"
+    nzNoResult="No se debe nada a ningún proveedor"
+  >
+    <thead>
+      <tr>
+        <th>Proveedor</th>
+        <th nzAlign="right">Compras</th>
+        <th nzAlign="right">Saldo</th>
+        <th nzAlign="right">Vencido</th>
+        <th>Próximo vencimiento</th>
+        @if (canPay()) {
+          <th nzAlign="right">Acciones</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (payable of payables(); track payable.supplier.id) {
+        <tr>
+          <td>
+            <a routerLink="/inventario/compras">{{ payable.supplier.legalName }}</a>
+          </td>
+          <td nzAlign="right">{{ payable.purchases }}</td>
+          <td nzAlign="right">$ {{ payable.balance }}</td>
+          <td nzAlign="right" [class.overdue]="owesOverdue(payable)">$ {{ payable.overdue }}</td>
+          <td>{{ day(payable.nextDueDate) }}</td>
+          @if (canPay()) {
+            <td nzAlign="right">
+              <button
+                nz-button
+                nzType="text"
+                nz-tooltip
+                nzTooltipTitle="Pagar"
+                [attr.aria-label]="'Pagar a ' + payable.supplier.legalName"
+                (click)="pay(payable.supplier.id)"
+              >
+                <nz-icon nzType="dollar" />
+              </button>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </nz-table>
+</section>
+
+<div class="toolbar">
+  <nz-select
+    class="filter-wide"
+    nzPlaceHolder="Proveedor"
+    nzAllowClear
+    nzShowSearch
+    aria-label="Proveedor"
+    [(ngModel)]="supplierFilter"
+    (ngModelChange)="list.filter({ supplier: $event ?? undefined })"
+  >
+    @for (item of suppliers(); track item.id) {
+      <nz-option [nzValue]="item.id" [nzLabel]="item.legalName" />
+    }
+  </nz-select>
+  <nz-select
+    class="filter"
+    nzPlaceHolder="Estado"
+    nzAllowClear
+    aria-label="Estado"
+    [(ngModel)]="statusFilter"
+    (ngModelChange)="list.filter({ status: $event ?? undefined })"
+  >
+    @for (item of statuses; track item) {
+      <nz-option [nzValue]="item" [nzLabel]="statusLabel(item)" />
+    }
+  </nz-select>
+  <input
+    nz-input
+    type="date"
+    class="filter"
+    aria-label="Desde"
+    [(ngModel)]="from"
+    (ngModelChange)="list.filter({ from: $event || undefined })"
+  />
+  <input
+    nz-input
+    type="date"
+    class="filter"
+    aria-label="Hasta"
+    [(ngModel)]="to"
+    (ngModelChange)="list.filter({ to: $event || undefined })"
+  />
+  <button nz-button nz-tooltip nzTooltipTitle="Recargar" (click)="refresh()">
+    <nz-icon nzType="reload" />
+  </button>
+</div>
+
+<erre-data-table
+  [list]="list"
+  [columns]="columns"
+  [trackBy]="id"
+  [inactive]="inactive"
+  totalLabel="pagos"
+  noResult="No hay pagos con esos filtros"
+>
+  <ng-template erreCell="status" let-payment>
+    <nz-tag [nzColor]="status(payment).color">{{ status(payment).label }}</nz-tag>
+  </ng-template>
+  <ng-template erreCell="actions" let-payment>
+    <button
+      nz-button
+      nzType="text"
+      nz-tooltip
+      nzTooltipTitle="Ver"
+      aria-label="Ver"
+      (click)="shown.set(payment)"
+    >
+      <nz-icon nzType="eye" />
+    </button>
+    @if (canPay() && payment.status === 'ACTIVE') {
+      <button
+        nz-button
+        nzType="text"
+        nzDanger
+        nz-tooltip
+        nzTooltipTitle="Anular"
+        aria-label="Anular"
+        (click)="askVoid(payment)"
+      >
+        <nz-icon nzType="stop" />
+      </button>
+    }
+  </ng-template>
+</erre-data-table>
+
+<erre-payment-form
+  [visible]="formVisible()"
+  [suppliers]="suppliers()"
+  [supplierId]="formSupplier()"
+  (saved)="paid()"
+  (closed)="formVisible.set(false)"
+/>
+
+<nz-modal
+  [nzVisible]="shown() !== null"
+  [nzTitle]="'Pago ' + (shown()?.number ?? '')"
+  [nzFooter]="null"
+  nzWidth="640px"
+  (nzOnCancel)="shown.set(null)"
+>
+  <ng-container *nzModalContent>
+    @if (shown(); as payment) {
+      <nz-descriptions
+        nzBordered
+        nzSize="small"
+        [nzColumn]="{ xxl: 2, xl: 2, lg: 2, md: 2, sm: 1, xs: 1 }"
+      >
+        <nz-descriptions-item nzTitle="Proveedor">{{
+          payment.supplier.legalName
+        }}</nz-descriptions-item>
+        <nz-descriptions-item nzTitle="Fecha">{{ day(payment.date) }}</nz-descriptions-item>
+        <nz-descriptions-item nzTitle="Forma">{{ method(payment) }}</nz-descriptions-item>
+        <nz-descriptions-item nzTitle="Referencia">{{
+          payment.reference ?? '—'
+        }}</nz-descriptions-item>
+        <nz-descriptions-item nzTitle="Registrado por">{{
+          payment.createdBy
+        }}</nz-descriptions-item>
+        <nz-descriptions-item nzTitle="Estado">
+          <nz-tag [nzColor]="status(payment).color">{{ status(payment).label }}</nz-tag>
+        </nz-descriptions-item>
+        @if (payment.voidReason) {
+          <nz-descriptions-item nzTitle="Anulado por">
+            {{ payment.voidedBy }}: {{ payment.voidReason }}
+          </nz-descriptions-item>
+        }
+        @if (payment.notes) {
+          <nz-descriptions-item nzTitle="Notas">{{ payment.notes }}</nz-descriptions-item>
+        }
+      </nz-descriptions>
+      <nz-table
+        class="detail"
+        [nzData]="payment.allocations"
+        [nzShowPagination]="false"
+        nzSize="small"
+      >
+        <thead>
+          <tr>
+            <th>Compra</th>
+            <th>Factura</th>
+            <th nzAlign="right">Pagado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (allocation of payment.allocations; track allocation.purchaseId) {
+            <tr>
+              <td>
+                <a
+                  [routerLink]="['/inventario/compras', allocation.purchaseId]"
+                  (click)="shown.set(null)"
+                  >{{ allocation.purchaseNumber }}</a
+                >
+              </td>
+              <td>{{ allocation.invoiceNumber ?? '—' }}</td>
+              <td nzAlign="right">$ {{ allocation.amount }}</td>
+            </tr>
+          }
+        </tbody>
+      </nz-table>
+      <p class="total">
+        Total: <strong>$ {{ payment.amount }}</strong>
+      </p>
+    }
+  </ng-container>
+</nz-modal>
+
+<nz-modal
+  [nzVisible]="voiding() !== null"
+  [nzTitle]="'Anular el pago ' + (voiding()?.number ?? '')"
+  nzOkText="Anular"
+  nzOkDanger
+  nzCancelText="Cancelar"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="voidIt()"
+  (nzOnCancel)="voiding.set(null)"
+>
+  <ng-container *nzModalContent>
+    <nz-alert
+      class="form-alert"
+      nzType="warning"
+      nzShowIcon
+      nzMessage="Lo que pagó vuelve a deberse en cada compra."
+    />
+    <nz-form-item>
+      <nz-form-label nzRequired nzFor="payment-void-reason">Motivo</nz-form-label>
+      <nz-form-control
+        [nzValidateStatus]="voidReason.touched && voidReason.invalid ? 'error' : ''"
+        nzErrorTip="Escribe el motivo (hasta 200 caracteres)."
+      >
+        <input nz-input id="payment-void-reason" [formControl]="voidReason" />
+      </nz-form-control>
+    </nz-form-item>
+  </ng-container>
+</nz-modal>

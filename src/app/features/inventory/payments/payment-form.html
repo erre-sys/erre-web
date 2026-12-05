@@ -1,0 +1,152 @@
+<nz-modal
+  [nzVisible]="visible()"
+  nzTitle="Registrar pago a proveedor"
+  nzOkText="Registrar pago"
+  nzCancelText="Cancelar"
+  nzWidth="760px"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="submit()"
+  (nzOnCancel)="closed.emit()"
+>
+  <ng-container *nzModalContent>
+    <p class="subtitle">
+      Marca las compras que pagas y cuánto de cada una. Solo se registra: erre no mueve dinero.
+    </p>
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="form-row">
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="payment-supplier">Proveedor</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('supplierId') ? 'error' : ''"
+            [nzErrorTip]="message('supplierId')"
+          >
+            <nz-select
+              id="payment-supplier"
+              formControlName="supplierId"
+              nzShowSearch
+              nzPlaceHolder="Elige el proveedor"
+            >
+              @for (supplier of suppliers(); track supplier.id) {
+                <nz-option [nzValue]="supplier.id" [nzLabel]="supplier.legalName" />
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="payment-date">Fecha</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('date') ? 'error' : ''"
+            [nzErrorTip]="message('date')"
+          >
+            <input nz-input id="payment-date" type="date" formControlName="date" />
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+      <div class="form-row">
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="payment-method">Forma de pago</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('method') ? 'error' : ''"
+            [nzErrorTip]="message('method')"
+          >
+            <nz-select id="payment-method" formControlName="method">
+              @for (method of methods; track method) {
+                <nz-option [nzValue]="method" [nzLabel]="methodLabel(method)" />
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item>
+          <nz-form-label nzFor="payment-reference">Referencia</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('reference') ? 'error' : ''"
+            [nzErrorTip]="message('reference')"
+          >
+            <input
+              nz-input
+              id="payment-reference"
+              formControlName="reference"
+              placeholder="Nº de transferencia o cheque"
+            />
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      @if (nothingChecked()) {
+        <nz-alert
+          class="form-alert"
+          nzType="warning"
+          nzShowIcon
+          nzMessage="Marca al menos una compra a pagar."
+        />
+      }
+      <nz-table
+        [nzData]="owed()"
+        [nzShowPagination]="false"
+        [nzLoading]="loading()"
+        [nzScroll]="{ x: 'max-content' }"
+        nzSize="small"
+        [nzNoResult]="form.controls.supplierId.value ? 'No se le debe nada' : 'Elige el proveedor'"
+      >
+        <thead>
+          <tr>
+            <th>Pagar</th>
+            <th>Compra</th>
+            <th>Factura</th>
+            <th>Vence</th>
+            <th nzAlign="right">Saldo</th>
+            <th nzAlign="right">Monto</th>
+          </tr>
+        </thead>
+        <tbody formArrayName="rows">
+          @for (purchase of owed(); track purchase.id; let i = $index) {
+            <tr [formGroupName]="i">
+              <td>
+                <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+                <label
+                  nz-checkbox
+                  formControlName="pay"
+                  [attr.aria-label]="'Pagar compra ' + purchase.number"
+                ></label>
+              </td>
+              <td>{{ purchase.number }}</td>
+              <td>{{ purchase.invoiceNumber ?? '—' }}</td>
+              <td>{{ day(purchase.dueDate) }}</td>
+              <td nzAlign="right">$ {{ purchase.balance }}</td>
+              <td nzAlign="right">
+                <nz-form-control
+                  [nzValidateStatus]="amountMessage(i) ? 'error' : ''"
+                  [nzErrorTip]="amountMessage(i)"
+                >
+                  <input
+                    nz-input
+                    class="amount"
+                    formControlName="amount"
+                    inputmode="decimal"
+                    [attr.aria-label]="'Monto de la compra ' + purchase.number"
+                  />
+                </nz-form-control>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </nz-table>
+      <p class="total">
+        Total del pago: <strong>$ {{ total() }}</strong>
+      </p>
+
+      <nz-form-item>
+        <nz-form-label nzFor="payment-notes">Notas</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('notes') ? 'error' : ''"
+          [nzErrorTip]="message('notes')"
+        >
+          <input nz-input id="payment-notes" formControlName="notes" />
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  </ng-container>
+</nz-modal>

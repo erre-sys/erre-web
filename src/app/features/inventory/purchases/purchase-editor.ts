@@ -31,7 +31,7 @@ import { UnitsApi } from '../../../api/inventory/units-api';
 import { problemCode, problemMessage } from '../../../api/problem';
 import { AuthService } from '../../../core/auth/auth.service';
 import { applyServerErrors, controlError } from '../../../shared/forms/server-errors';
-import { PURCHASE_STATUS, VAT_RATES } from '../labels';
+import { PURCHASE_PAYMENT, PURCHASE_STATUS, VAT_RATES } from '../labels';
 import { day } from './purchases-page';
 
 const QUANTITY = /^\d{1,12}(\.\d{1,3})?$/;
@@ -121,6 +121,10 @@ export class PurchaseEditor {
   protected readonly editable = computed(
     () => this.isAdmin() && (this.purchase() === null || this.purchase()?.status === 'DRAFT'),
   );
+  protected readonly payment = computed(() => {
+    const state = this.purchase()?.paymentStatus;
+    return state ? PURCHASE_PAYMENT[state] : null;
+  });
   protected readonly status = computed(() => {
     const purchase = this.purchase();
     return purchase ? PURCHASE_STATUS[purchase.status] : null;

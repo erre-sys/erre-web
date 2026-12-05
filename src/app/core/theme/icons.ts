@@ -26,6 +26,8 @@ import {
   StopOutline,
   TagsOutline,
   UserOutline,
+  WalletOutline,
+  DollarOutline,
 } from '@ant-design/icons-angular/icons';
 
 /**
@@ -60,4 +62,6 @@ export const ICONS = [
   StopOutline,
   TagsOutline,
   UserOutline,
+  WalletOutline,
+  DollarOutline,
 ];
