@@ -47,6 +47,8 @@ async function render(roles: string[]) {
           status: 'CONFIRMED',
           lines: 2,
           total: '8.21',
+          balance: '5.21',
+          paymentStatus: 'PARTIAL',
         },
       ],
       page: { size: 20, number: 0, totalElements: 1, totalPages: 1 },
@@ -71,6 +73,8 @@ describe('PurchasesPage', () => {
     expect(text).toContain('Confirmada');
     expect(text).toContain('28/11/2026');
     expect(text).toContain('$ 8.21');
+    expect(text).toContain('$ 5.21');
+    expect(text).toContain('Parcial');
     expect(page.querySelector('[aria-label="Nueva compra"]')).toBeNull();
     expect(page.querySelector('[aria-label="Ver"]')).not.toBeNull();
   });

@@ -31,7 +31,7 @@ import { UnitsApi } from '../../../api/inventory/units-api';
 import { problemCode, problemMessage } from '../../../api/problem';
 import { AuthService } from '../../../core/auth/auth.service';
 import { applyServerErrors, controlError } from '../../../shared/forms/server-errors';
-import { PURCHASE_STATUS, VAT_RATES } from '../labels';
+import { PURCHASE_PAYMENT, PURCHASE_STATUS, VAT_RATES } from '../labels';
 import { day } from './purchases-page';
 
 const QUANTITY = /^\d{1,12}(\.\d{1,3})?$/;
@@ -53,6 +53,8 @@ const MESSAGES: Record<string, Record<string, string>> = {
   bonusQuantity: { pattern: 'Un número con hasta 3 decimales.' },
   unitPrice: { required: 'Es obligatorio.', pattern: 'Un valor con hasta 4 decimales.' },
   vatRate: { required: 'Es obligatorio.', pattern: 'Un porcentaje menor que 100.' },
+  expiryDate: { required: 'Este insumo se controla por lotes: escribe la fecha.' },
+  lotCode: { maxlength: 'Debe tener hasta 40 caracteres.' },
 };
 
 /** Rounds half-up to cents, as the API does with the amounts of a line. */
@@ -121,6 +123,10 @@ export class PurchaseEditor {
   protected readonly editable = computed(
     () => this.isAdmin() && (this.purchase() === null || this.purchase()?.status === 'DRAFT'),
   );
+  protected readonly payment = computed(() => {
+    const state = this.purchase()?.paymentStatus;
+    return state ? PURCHASE_PAYMENT[state] : null;
+  });
   protected readonly status = computed(() => {
     const purchase = this.purchase();
     return purchase ? PURCHASE_STATUS[purchase.status] : null;
@@ -195,6 +201,21 @@ export class PurchaseEditor {
   protected onItem(index: number, itemId: string): void {
     const item = this.items().find((candidate) => candidate.id === itemId);
     this.lines.at(index).controls['unit'].setValue(item?.stockUnit ?? '');
+    this.lines.at(index).controls['expiryDate'].updateValueAndValidity();
+  }
+
+  /** The item of the line keeps its stock in lots: the line needs the expiry date. */
+  protected tracksLots(index: number): boolean {
+    return this.lotItem(this.lines.at(index).controls['itemId'].value as string);
+  }
+
+  /** Some line of the purchase shown has a lot. */
+  protected readonly hasLots = computed(
+    () => this.purchase()?.items.some((line) => line.expiryDate) ?? false,
+  );
+
+  private lotItem(itemId: string): boolean {
+    return this.items().find((candidate) => candidate.id === itemId)?.tracksLots ?? false;
   }
 
   protected lineAmounts(index: number): { net: number; vat: number; total: number } {
@@ -311,8 +332,15 @@ export class PurchaseEditor {
         ...(line['bonusQuantity'] ? { bonusQuantity: line['bonusQuantity'] } : {}),
         unitPrice: line['unitPrice'],
         vatRate: line['vatRate'],
+        ...(this.lotItem(line['itemId']) ? this.lotOf(line) : {}),
       })),
     };
+  }
+
+  /** Expiry and, if written, the code of the lot of a line. */
+  private lotOf(line: Record<string, string>): { expiryDate: string; lotCode?: string } {
+    const code = (line['lotCode'] ?? '').trim();
+    return { expiryDate: line['expiryDate'], ...(code ? { lotCode: code } : {}) };
   }
 
   private load(id: string): void {
@@ -348,6 +376,8 @@ export class PurchaseEditor {
         bonusQuantity: line.bonusQuantity === '0' ? '' : line.bonusQuantity,
         unitPrice: line.unitPrice,
         vatRate: line.vatRate,
+        expiryDate: line.expiryDate ?? '',
+        lotCode: line.lotCode ?? '',
       });
       this.lines.push(group);
     }
@@ -362,6 +392,14 @@ export class PurchaseEditor {
       bonusQuantity: ['', Validators.pattern(QUANTITY)],
       unitPrice: ['', [Validators.required, Validators.pattern(MONEY)]],
       vatRate: ['15', [Validators.required, Validators.pattern(VAT)]],
+      expiryDate: [
+        '',
+        (control: AbstractControl<string>) =>
+          !control.value && this.lotItem(control.parent?.get('itemId')?.value as string)
+            ? { required: true }
+            : null,
+      ],
+      lotCode: ['', Validators.maxLength(40)],
     });
   }
 }

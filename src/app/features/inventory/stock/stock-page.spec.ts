@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideNzIcons } from 'ng-zorro-antd/icon';
 import { StockEntry } from '../../../api/generated/inventory';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -31,6 +32,7 @@ async function render(roles: string[]) {
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
+      provideRouter([]),
       provideNzIcons(ICONS),
       {
         provide: APP_CONFIG,

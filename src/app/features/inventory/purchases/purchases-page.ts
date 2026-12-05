@@ -13,10 +13,12 @@ import { SuppliersApi } from '../../../api/inventory/suppliers-api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CellDef, Column, DataTable } from '../../../shared/list/data-table';
 import { pagedList } from '../../../shared/list/paged-list';
-import { PURCHASE_STATUS } from '../labels';
+import { PURCHASE_PAYMENT, PURCHASE_STATUS } from '../labels';
+
+type PaymentFilter = 'payable' | 'overdue' | 'paid';
 
 /**
- * Purchases, newest first, filtered by state, supplier and dates. A draft opens to be edited and
+ * Purchases, newest first, filtered by state, supplier, dates and what is owed. A draft opens to be edited and
  * confirmed; a confirmed or voided purchase opens to be read.
  */
 @Component({
@@ -56,8 +58,14 @@ export class PurchasesPage {
     { key: 'invoiceNumber', title: 'Factura' },
     { key: 'status', title: 'Estado' },
     { key: 'dueDate', title: 'Vence', value: (purchase) => day(purchase.dueDate) },
-    { key: 'lines', title: 'Líneas', align: 'right' },
     { key: 'total', title: 'Total', align: 'right', value: (purchase) => `$ ${purchase.total}` },
+    {
+      key: 'balance',
+      title: 'Saldo',
+      align: 'right',
+      value: (purchase) => (purchase.paymentStatus ? `$ ${purchase.balance}` : '—'),
+    },
+    { key: 'paymentStatus', title: 'Pago' },
     { key: 'actions', title: 'Acciones', align: 'right' },
   ];
 
@@ -65,6 +73,23 @@ export class PurchasesPage {
   protected readonly inactive = (purchase: PurchaseSummary) => purchase.status === 'VOIDED';
   protected readonly status = (purchase: PurchaseSummary) => PURCHASE_STATUS[purchase.status];
   protected readonly statusLabel = (status: PurchaseStatus) => PURCHASE_STATUS[status].label;
+  protected readonly payment = (purchase: PurchaseSummary) =>
+    purchase.paymentStatus ? PURCHASE_PAYMENT[purchase.paymentStatus] : null;
+
+  /** What is owed: still owed, already due, or fully paid. */
+  protected readonly paymentFilters: { value: PaymentFilter; label: string }[] = [
+    { value: 'payable', label: 'Por pagar' },
+    { value: 'overdue', label: 'Vencidas' },
+    { value: 'paid', label: 'Pagadas' },
+  ];
+  protected paymentFilter: PaymentFilter | null = null;
+
+  protected filterPayment(value: PaymentFilter | null): void {
+    this.list.filter({
+      payable: value === 'payable' ? true : value === 'paid' ? false : undefined,
+      overdue: value === 'overdue' ? true : undefined,
+    });
+  }
 
   protected statusFilter: PurchaseStatus | null = null;
   protected supplierFilter: string | null = null;

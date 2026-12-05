@@ -5,6 +5,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { NzTagModule } from 'ng-zorro-antd/tag';
+import { AlertBell } from './alert-bell';
 import { AuthService } from '../core/auth/auth.service';
 
 /** Entry of the side menu: a screen, or a group of screens. */
@@ -35,6 +36,7 @@ const BUSINESS_ROLES = ['ADMIN', 'CAJERO', 'VENDEDOR'];
     NzIconModule,
     NzButtonModule,
     NzTagModule,
+    AlertBell,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
@@ -54,7 +56,14 @@ export class Shell {
           link: '/inventario/compras',
           roles: ['ADMIN', 'CAJERO'],
         },
+        {
+          label: 'Pagos',
+          icon: 'wallet',
+          link: '/inventario/pagos',
+          roles: ['ADMIN', 'CAJERO'],
+        },
         { label: 'Stock', icon: 'database', link: '/inventario/stock' },
+        { label: 'Lotes', icon: 'field-time', link: '/inventario/lotes' },
         { label: 'Producción', icon: 'experiment', link: '/inventario/produccion' },
         { label: 'Insumos', icon: 'shopping', link: '/inventario/insumos' },
         { label: 'Categorías', icon: 'tags', link: '/inventario/categorias' },

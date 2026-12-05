@@ -66,12 +66,27 @@ export class ProductionForm {
     quantity: ['', [Validators.required, Validators.pattern(QUANTITY), positive]],
     unit: ['', Validators.required],
     note: ['', Validators.maxLength(200)],
+    expiryDate: [
+      '',
+      (control: AbstractControl<string>) =>
+        !control.value && this.lotItem(control.parent?.get('itemId')?.value as string)
+          ? { required: true }
+          : null,
+    ],
+    lotCode: ['', Validators.maxLength(40)],
     consumptions: this.fb.array([this.used()]),
   });
 
   private readonly producedId = toSignal(this.form.controls.itemId.valueChanges, {
     initialValue: '',
   });
+
+  /** The item produced keeps its stock in lots: the batch needs its expiry date. */
+  protected readonly producedWithLots = computed(() => this.lotItem(this.producedId() ?? ''));
+
+  private lotItem(itemId: string): boolean {
+    return this.items().find((item) => item.id === itemId)?.tracksLots ?? false;
+  }
 
   constructor() {
     inject(ItemsApi)
@@ -108,6 +123,7 @@ export class ProductionForm {
   protected onItem(control: AbstractControl, itemId: string): void {
     const item = this.items().find((candidate) => candidate.id === itemId);
     control.get('unit')?.setValue(item?.stockUnit ?? '');
+    control.get('expiryDate')?.updateValueAndValidity();
   }
 
   protected addLine(): void {
@@ -143,6 +159,10 @@ export class ProductionForm {
         quantity: value.quantity,
         unit: value.unit,
         ...(value.note.trim() ? { note: value.note.trim() } : {}),
+        ...(this.producedWithLots() ? { expiryDate: value.expiryDate } : {}),
+        ...(this.producedWithLots() && value.lotCode.trim()
+          ? { lotCode: value.lotCode.trim() }
+          : {}),
         consumptions: this.lines.getRawValue().map((line) => ({
           itemId: line['itemId'],
           quantity: line['quantity'],

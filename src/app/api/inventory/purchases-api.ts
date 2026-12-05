@@ -18,6 +18,10 @@ export interface PurchaseQuery {
   /** Dates as `yyyy-MM-dd`, both included. */
   from?: string;
   to?: string;
+  /** Confirmed and still owed (true) or fully paid (false). */
+  payable?: boolean;
+  /** Still owed and already due. */
+  overdue?: boolean;
 }
 
 /** Purchases of the inventory API: drafts, confirmation and void. */

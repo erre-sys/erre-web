@@ -51,6 +51,14 @@ h2 {
   }
 }
 
+/* Expiry and code of the lot, for an item with lots: a row of its own under the line. */
+.lot {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(8rem, 12rem));
+  gap: 12px;
+}
+
 .amount {
   display: flex;
   flex-direction: column;
