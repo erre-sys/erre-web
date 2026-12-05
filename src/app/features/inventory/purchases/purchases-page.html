@@ -40,6 +40,18 @@
       <nz-option [nzValue]="item.id" [nzLabel]="item.legalName" />
     }
   </nz-select>
+  <nz-select
+    class="filter"
+    nzPlaceHolder="Pago"
+    nzAllowClear
+    aria-label="Pago"
+    [(ngModel)]="paymentFilter"
+    (ngModelChange)="filterPayment($event)"
+  >
+    @for (item of paymentFilters; track item.value) {
+      <nz-option [nzValue]="item.value" [nzLabel]="item.label" />
+    }
+  </nz-select>
   <input
     nz-input
     type="date"
@@ -71,6 +83,13 @@
 >
   <ng-template erreCell="status" let-purchase>
     <nz-tag [nzColor]="status(purchase).color">{{ status(purchase).label }}</nz-tag>
+  </ng-template>
+  <ng-template erreCell="paymentStatus" let-purchase>
+    @if (payment(purchase); as state) {
+      <nz-tag [nzColor]="state.color">{{ state.label }}</nz-tag>
+    } @else {
+      —
+    }
   </ng-template>
   <ng-template erreCell="actions" let-purchase>
     <a
