@@ -115,6 +115,19 @@
         </nz-form-item>
       }
 
+      @if (preparation()) {
+        <nz-form-item>
+          <nz-form-label nzFor="item-portion">{{ portionLabel() }}</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('portionSize') ? 'error' : ''"
+            [nzErrorTip]="message('portionSize')"
+            nzExtra="Opcional: lo que se sirve a una persona (1 pax). En la producción muestra cuántas porciones salieron."
+          >
+            <input nz-input id="item-portion" formControlName="portionSize" inputmode="decimal" />
+          </nz-form-control>
+        </nz-form-item>
+      }
+
       <nz-form-item>
         <nz-form-control
           [nzExtra]="

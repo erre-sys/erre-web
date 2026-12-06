@@ -30,6 +30,10 @@ const MESSAGES: Record<string, Record<string, string>> = {
     pattern: 'Un número mayor que cero, con hasta 3 decimales.',
     positive: 'Debe ser mayor que cero.',
   },
+  portionSize: {
+    pattern: 'Un número mayor que cero, con hasta 3 decimales.',
+    positive: 'Debe ser mayor que cero.',
+  },
 };
 
 /**
@@ -82,7 +86,28 @@ export class ItemForm {
       ],
     ],
     tracksLots: [false],
+    portionSize: [
+      '',
+      [
+        Validators.pattern(QUANTITY),
+        (control: { value: string }) =>
+          control.value && Number(control.value) <= 0 ? { positive: true } : null,
+      ],
+    ],
   });
+
+  private readonly kind = toSignal(this.form.controls.kind.valueChanges, {
+    initialValue: 'PURCHASED' as ItemKind,
+  });
+
+  protected readonly portionLabel = computed(() =>
+    this.stockUnitLabel() ? `Peso de porción (${this.stockUnitLabel()})` : 'Peso de porción',
+  );
+
+  /** Only a preparation is served in portions (pax). */
+  protected readonly preparation = computed(
+    () => (this.item()?.kind ?? this.kind()) === 'PREPARED',
+  );
 
   private readonly stockUnitCode = toSignal(this.form.controls.stockUnit.valueChanges, {
     initialValue: '',
@@ -119,6 +144,7 @@ export class ItemForm {
         minimumStock: item?.minimumStock ?? '0',
         gramsPerUnit: item?.gramsPerUnit ?? '',
         tracksLots: item?.tracksLots ?? false,
+        portionSize: item?.portionSize ?? '',
       });
       // Once with lots, an item keeps them
       if (item?.tracksLots) {
@@ -160,8 +186,9 @@ export class ItemForm {
     }
     const value = this.form.getRawValue();
     const grams = this.counted() && value.gramsPerUnit ? value.gramsPerUnit : null;
+    const portion = this.preparation() && value.portionSize ? value.portionSize : null;
     const item = this.item();
-    const patch = item ? this.changes(item, value.name.trim(), value, grams) : null;
+    const patch = item ? this.changes(item, value.name.trim(), value, grams, portion) : null;
     if (item && patch && Object.keys(patch).length === 0) {
       // Nothing changed: the API rejects an empty patch, so there is nothing to send
       this.closed.emit();
@@ -180,6 +207,7 @@ export class ItemForm {
             minimumStock: value.minimumStock,
             ...(grams ? { gramsPerUnit: grams } : {}),
             ...(value.tracksLots ? { tracksLots: true } : {}),
+            ...(portion ? { portionSize: portion } : {}),
           });
     request.subscribe({
       next: (result) => {
@@ -203,6 +231,7 @@ export class ItemForm {
     name: string,
     value: { categoryId: string; minimumStock: string; tracksLots: boolean },
     grams: string | null,
+    portion: string | null,
   ): ItemPatch {
     const patch: ItemPatch = {};
     if (name !== item.name) {
@@ -219,6 +248,12 @@ export class ItemForm {
     }
     if (value.tracksLots && !item.tracksLots) {
       patch.tracksLots = true;
+    }
+    if (
+      (portion === null ? null : Number(portion)) !==
+      (item.portionSize == null ? null : Number(item.portionSize))
+    ) {
+      patch.portionSize = portion;
     }
     return patch;
   }
