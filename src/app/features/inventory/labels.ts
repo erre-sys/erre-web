@@ -3,6 +3,9 @@ import {
   IdentificationType,
   ItemKind,
   MovementType,
+  PaymentMethod,
+  PaymentStatus,
+  PurchasePaymentStatus,
   PurchaseStatus,
 } from '../../api/generated/inventory';
 
@@ -74,3 +77,26 @@ export const MOVEMENT_LABELS: Record<MovementType, string> = {
 
 /** VAT rates offered in a purchase line; any other can be typed. */
 export const VAT_RATES = ['15', '5', '0'];
+
+/** How much of a confirmed purchase is paid, and the color of its tag. */
+export const PURCHASE_PAYMENT: Record<PurchasePaymentStatus, { label: string; color: string }> = {
+  UNPAID: { label: 'Por pagar', color: 'orange' },
+  PARTIAL: { label: 'Parcial', color: 'gold' },
+  PAID: { label: 'Pagada', color: 'green' },
+};
+
+/** Spanish names of the ways a supplier is paid. */
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  CASH: 'Efectivo',
+  TRANSFER: 'Transferencia',
+  CHECK: 'Cheque',
+  CARD: 'Tarjeta',
+};
+
+export const PAYMENT_METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
+
+/** Spanish names of the states of a payment, and the color of their tag. */
+export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; color: string }> = {
+  ACTIVE: { label: 'Activo', color: 'green' },
+  VOIDED: { label: 'Anulado', color: 'red' },
+};

@@ -8,6 +8,9 @@
       @if (purchase(); as current) {
         Compra {{ current.number }}
         <nz-tag [nzColor]="status()?.color">{{ status()?.label }}</nz-tag>
+        @if (payment(); as state) {
+          <nz-tag [nzColor]="state.color">{{ state.label }}</nz-tag>
+        }
       } @else {
         Nueva compra
       }
@@ -33,7 +36,19 @@
       }
     </div>
   } @else if (isAdmin() && purchase()?.status === 'CONFIRMED') {
-    <button nz-button nzDanger (click)="voidVisible.set(true)">Anular</button>
+    <div class="actions-bar">
+      @if (purchase()?.paymentStatus !== 'PAID') {
+        <a
+          nz-button
+          nzType="primary"
+          routerLink="/inventario/pagos"
+          [queryParams]="{ proveedor: purchase()?.supplier?.id }"
+        >
+          Registrar pago
+        </a>
+      }
+      <button nz-button nzDanger (click)="voidVisible.set(true)">Anular</button>
+    </div>
   }
 </div>
 
@@ -292,6 +307,14 @@
       <dd>
         <strong>$ {{ current.total }}</strong>
       </dd>
+      @if (current.status === 'CONFIRMED') {
+        <dt>Pagado</dt>
+        <dd>$ {{ current.paid }}</dd>
+        <dt>Saldo</dt>
+        <dd>
+          <strong>$ {{ current.balance }}</strong>
+        </dd>
+      }
     </dl>
   </div>
 } @else if (loading()) {
@@ -314,7 +337,7 @@
         class="form-alert"
         nzType="warning"
         nzShowIcon
-        nzMessage="Su stock sale al costo con que entró. Si ya se usó, no se podrá anular."
+        nzMessage="Su stock sale al costo con que entró. Si ya se usó o tiene pagos activos, no se podrá anular."
       />
     }
     <nz-form-item>
