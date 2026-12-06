@@ -114,6 +114,19 @@
           </nz-form-control>
         </nz-form-item>
       }
+
+      <nz-form-item>
+        <nz-form-control
+          [nzExtra]="
+            item()?.tracksLots
+              ? 'Ya se controla por lotes: no se puede quitar.'
+              : 'Para perecibles: cada compra pide la fecha de vencimiento y las salidas usan primero lo que vence antes. Una vez activado no se puede quitar.'
+          "
+        >
+          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+          <label nz-checkbox formControlName="tracksLots">Controlar por lotes y vencimientos</label>
+        </nz-form-control>
+      </nz-form-item>
     </form>
   </ng-container>
 </nz-modal>

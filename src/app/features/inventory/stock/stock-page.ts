@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -104,6 +105,11 @@ export class StockPage {
     inject(UnitsApi)
       .list({ active: true, size: 100, sort: 'code,asc' })
       .subscribe({ next: (page) => this.units.set(page.content) });
+    // From the bell: only the items below their minimum
+    if (inject(ActivatedRoute).snapshot.queryParamMap.get('bajo') !== null) {
+      this.low = true;
+      this.list.filter({ low: true });
+    }
   }
 
   protected move(entry: StockEntry, kind: StockMoveKind): void {

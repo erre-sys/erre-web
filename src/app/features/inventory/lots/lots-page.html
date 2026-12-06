@@ -1,0 +1,59 @@
+<div class="page-header">
+  <div>
+    <h1>Lotes</h1>
+    <p class="subtitle">
+      Lo que queda de cada lote de los insumos con lotes. Las salidas usan primero el que vence
+      antes.
+    </p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <nz-select
+    class="filter-wide"
+    nzPlaceHolder="Insumo"
+    nzAllowClear
+    nzShowSearch
+    aria-label="Insumo"
+    [(ngModel)]="itemFilter"
+    (ngModelChange)="list.filter({ item: $event ?? undefined })"
+  >
+    @for (item of items(); track item.id) {
+      <nz-option [nzValue]="item.id" [nzLabel]="item.name" />
+    }
+  </nz-select>
+  <nz-select
+    class="filter-wide"
+    nzPlaceHolder="Vencimiento"
+    nzAllowClear
+    aria-label="Vencimiento"
+    [ngModel]="windowFilter"
+    (ngModelChange)="filterWindow($event)"
+  >
+    @for (window of windows; track window.value) {
+      <nz-option [nzValue]="window.value" [nzLabel]="window.label" />
+    }
+  </nz-select>
+  <button nz-button nz-tooltip nzTooltipTitle="Recargar" (click)="list.reload()">
+    <nz-icon nzType="reload" />
+  </button>
+</div>
+
+<erre-data-table
+  [list]="list"
+  [columns]="columns"
+  [trackBy]="id"
+  totalLabel="lotes"
+  noResult="No hay lotes con stock con esos filtros"
+>
+  <ng-template erreCell="state" let-lot>
+    <nz-tag [nzColor]="state(lot).color">{{ state(lot).label }}</nz-tag>
+  </ng-template>
+  <ng-template erreCell="source" let-lot>
+    @if (lot.source.type === 'PURCHASE') {
+      <a [routerLink]="['/inventario/compras', lot.source.id]">Compra {{ lot.source.number }}</a>
+    } @else {
+      Producción {{ lot.source.number }}
+    }
+  </ng-template>
+</erre-data-table>

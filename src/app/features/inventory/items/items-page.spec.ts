@@ -18,6 +18,7 @@ const EGG: Item = {
   dimension: 'COUNT',
   minimumStock: '30',
   gramsPerUnit: '60',
+  tracksLots: false,
   yieldPercent: '100',
   active: true,
   createdBy: 'eromero',
