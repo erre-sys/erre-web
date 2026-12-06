@@ -1,0 +1,180 @@
+<section class="panel" aria-label="Pagos">
+  <div class="section-header">
+    <h2>Pagos</h2>
+    @if (canPay() && owes()) {
+      <button nz-button nzType="primary" (click)="openPay()">
+        <nz-icon nzType="dollar" />
+        Registrar pago
+      </button>
+    }
+  </div>
+  @if (loadError()) {
+    <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="loadError()" />
+  }
+  <nz-table
+    [nzData]="payments()"
+    [nzShowPagination]="false"
+    [nzScroll]="{ x: 'max-content' }"
+    nzSize="small"
+    nzNoResult="Todavía no tiene pagos"
+  >
+    <thead>
+      <tr>
+        <th>Nº</th>
+        <th>Fecha</th>
+        <th>Forma</th>
+        <th>Referencia</th>
+        <th nzAlign="right">Monto</th>
+        <th>Estado</th>
+        @if (canPay()) {
+          <th nzAlign="right">Acciones</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (payment of payments(); track payment.id) {
+        <tr>
+          <td>{{ payment.number }}</td>
+          <td>{{ day(payment.date) }}</td>
+          <td>{{ methodLabel(payment.method) }}</td>
+          <td>{{ payment.reference ?? '—' }}</td>
+          <td nzAlign="right">$ {{ paidHere(payment) }}</td>
+          <td>
+            <nz-tag
+              [nzColor]="status(payment).color"
+              nz-tooltip
+              [nzTooltipTitle]="payment.voidReason ?? ''"
+              >{{ status(payment).label }}</nz-tag
+            >
+          </td>
+          @if (canPay()) {
+            <td nzAlign="right">
+              @if (payment.status === 'ACTIVE') {
+                <button
+                  nz-button
+                  nzType="text"
+                  nzDanger
+                  nz-tooltip
+                  nzTooltipTitle="Anular"
+                  [attr.aria-label]="'Anular el pago ' + payment.number"
+                  (click)="askVoid(payment)"
+                >
+                  <nz-icon nzType="stop" />
+                </button>
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </nz-table>
+</section>
+
+<nz-modal
+  [nzVisible]="payVisible()"
+  nzTitle="Registrar pago"
+  nzOkText="Registrar pago"
+  nzCancelText="Cancelar"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="pay()"
+  (nzOnCancel)="payVisible.set(false)"
+>
+  <ng-container *nzModalContent>
+    <p class="subtitle">
+      Se debe <strong>$ {{ purchase().balance }}</strong> de la compra {{ purchase().number }}.
+      Puedes pagar una parte o todo. Solo se registra: erre no mueve dinero.
+    </p>
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="pay()">
+      <div class="form-row">
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="pay-amount">Monto</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('amount') ? 'error' : ''"
+            [nzErrorTip]="message('amount')"
+          >
+            <input nz-input id="pay-amount" formControlName="amount" inputmode="decimal" />
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="pay-date">Fecha</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('date') ? 'error' : ''"
+            [nzErrorTip]="message('date')"
+          >
+            <input nz-input id="pay-date" type="date" formControlName="date" />
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+      <div class="form-row">
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="pay-method">Forma de pago</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('method') ? 'error' : ''"
+            [nzErrorTip]="message('method')"
+          >
+            <nz-select id="pay-method" formControlName="method">
+              @for (method of methods; track method) {
+                <nz-option [nzValue]="method" [nzLabel]="methodLabel(method)" />
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item>
+          <nz-form-label nzFor="pay-reference">Referencia</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('reference') ? 'error' : ''"
+            [nzErrorTip]="message('reference')"
+          >
+            <input
+              nz-input
+              id="pay-reference"
+              formControlName="reference"
+              placeholder="Nº de transferencia o cheque"
+            />
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+      <nz-form-item>
+        <nz-form-label nzFor="pay-notes">Notas</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('notes') ? 'error' : ''"
+          [nzErrorTip]="message('notes')"
+        >
+          <input nz-input id="pay-notes" formControlName="notes" />
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  </ng-container>
+</nz-modal>
+
+<nz-modal
+  [nzVisible]="voiding() !== null"
+  [nzTitle]="'Anular el pago ' + (voiding()?.number ?? '')"
+  nzOkText="Anular"
+  nzOkDanger
+  nzCancelText="Cancelar"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="voidIt()"
+  (nzOnCancel)="voiding.set(null)"
+>
+  <ng-container *nzModalContent>
+    <nz-alert
+      class="form-alert"
+      nzType="warning"
+      nzShowIcon
+      nzMessage="Lo que pagó vuelve a deberse en la compra."
+    />
+    <nz-form-item>
+      <nz-form-label nzRequired nzFor="pay-void-reason">Motivo</nz-form-label>
+      <nz-form-control
+        [nzValidateStatus]="voidReason.touched && voidReason.invalid ? 'error' : ''"
+        nzErrorTip="Escribe el motivo (hasta 200 caracteres)."
+      >
+        <input nz-input id="pay-void-reason" [formControl]="voidReason" />
+      </nz-form-control>
+    </nz-form-item>
+  </ng-container>
+</nz-modal>

@@ -11,11 +11,11 @@ import { LotsApi } from '../api/inventory/lots-api';
 
 /** Where each alert takes, to look at what it is about. */
 const TARGETS: Record<Alert['kind'], { path: string; query?: Record<string, string> }> = {
-  LOT_EXPIRED: { path: '/inventario/lotes', query: { vencen: '0' } },
-  LOT_EXPIRING: { path: '/inventario/lotes', query: { vencen: '7' } },
-  LOW_STOCK: { path: '/inventario/stock', query: { bajo: '1' } },
-  PURCHASE_OVERDUE: { path: '/inventario/pagos' },
-  PURCHASE_DUE: { path: '/inventario/pagos' },
+  LOT_EXPIRED: { path: '/inventario/vencimientos', query: { vencen: '0' } },
+  LOT_EXPIRING: { path: '/inventario/vencimientos', query: { vencen: '7' } },
+  LOW_STOCK: { path: '/inventario/existencias', query: { bajo: '1' } },
+  PURCHASE_OVERDUE: { path: '/inventario/compras', query: { pago: 'vencidas' } },
+  PURCHASE_DUE: { path: '/inventario/compras', query: { pago: 'por-pagar' } },
 };
 
 /** Every how long the bell asks again, besides on each navigation. */

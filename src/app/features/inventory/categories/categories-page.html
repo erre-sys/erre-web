@@ -1,7 +1,9 @@
 <div class="page-header">
   <div>
-    <h1>Categorías de insumos</h1>
-    <p class="subtitle">Agrupan los insumos, como en la hoja de costeo: Vegetales, Abarrotes…</p>
+    <h1>Categorías de ingredientes</h1>
+    <p class="subtitle">
+      Agrupan los ingredientes, como en la hoja de costeo: Vegetales, Abarrotes, Subrecetas…
+    </p>
   </div>
   @if (canEdit()) {
     <button nz-button nzType="primary" aria-label="Nueva categoría" (click)="open(null)">
@@ -48,7 +50,7 @@
             <erre-row-actions
               [name]="category.name"
               [active]="category.active"
-              warning="Sus insumos la conservan."
+              warning="Sus ingredientes la conservan."
               (edit)="open(category)"
               (switchActive)="toggleActive(category)"
             />

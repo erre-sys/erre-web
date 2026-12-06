@@ -1,25 +1,40 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
-import { PurchaseStatus, PurchaseSummary, Supplier } from '../../../api/generated/inventory';
+import {
+  Payable,
+  PurchaseStatus,
+  PurchaseSummary,
+  Supplier,
+} from '../../../api/generated/inventory';
+import { PaymentsApi } from '../../../api/inventory/payments-api';
 import { PurchaseQuery, PurchasesApi } from '../../../api/inventory/purchases-api';
 import { SuppliersApi } from '../../../api/inventory/suppliers-api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CellDef, Column, DataTable } from '../../../shared/list/data-table';
 import { pagedList } from '../../../shared/list/paged-list';
+import { cents, money } from '../../../shared/money/money';
 import { PURCHASE_PAYMENT, PURCHASE_STATUS } from '../labels';
 
 type PaymentFilter = 'payable' | 'overdue' | 'paid';
 
+/** The filter of what is owed, as it reads in the address (?pago=vencidas). */
+const PAYMENT_QUERY: Record<string, PaymentFilter> = {
+  'por-pagar': 'payable',
+  vencidas: 'overdue',
+  pagadas: 'paid',
+};
+
 /**
- * Purchases, newest first, filtered by state, supplier, dates and what is owed. A draft opens to be edited and
- * confirmed; a confirmed or voided purchase opens to be read.
+ * Purchases (invoices), newest first, filtered by state, supplier, dates and what is owed, with
+ * how much is owed on top. A draft opens to be edited and confirmed; a confirmed or voided
+ * purchase opens to be read and paid, as in the old system.
  */
 @Component({
   selector: 'erre-purchases-page',
@@ -35,6 +50,18 @@ type PaymentFilter = 'payable' | 'overdue' | 'paid';
     DataTable,
     CellDef,
   ],
+  styles: `
+    .owed {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem 1rem;
+      margin-bottom: 1rem;
+      padding: 0.75rem 1rem;
+      background: #fff;
+      border-radius: 8px;
+    }
+  `,
   templateUrl: './purchases-page.html',
 })
 export class PurchasesPage {
@@ -91,6 +118,10 @@ export class PurchasesPage {
     });
   }
 
+  /** What is owed to all the suppliers, and how much of it is overdue. */
+  protected readonly owed = computed(() => summary(this.payables()));
+  private readonly payables = signal<Payable[]>([]);
+
   protected statusFilter: PurchaseStatus | null = null;
   protected supplierFilter: string | null = null;
   protected from = '';
@@ -100,7 +131,34 @@ export class PurchasesPage {
     inject(SuppliersApi)
       .list({ size: 100, sort: 'legalName,asc' })
       .subscribe({ next: (page) => this.suppliers.set(page.content) });
+    inject(PaymentsApi)
+      .payables()
+      .subscribe({ next: (payables) => this.payables.set(payables) });
+    // From the bell: the purchases overdue or about to be due
+    const filter = PAYMENT_QUERY[inject(ActivatedRoute).snapshot.queryParamMap.get('pago') ?? ''];
+    if (filter) {
+      this.paymentFilter = filter;
+      this.filterPayment(filter);
+    }
   }
+
+  protected showOverdue(): void {
+    this.paymentFilter = 'overdue';
+    this.filterPayment('overdue');
+  }
+}
+
+/** Totals of what is owed: balance, overdue and how many purchases. */
+export function summary(payables: Payable[]): {
+  balance: string;
+  overdue: string;
+  purchases: number;
+} {
+  return {
+    balance: money(payables.reduce((sum, payable) => sum + cents(payable.balance), 0)),
+    overdue: money(payables.reduce((sum, payable) => sum + cents(payable.overdue), 0)),
+    purchases: payables.reduce((sum, payable) => sum + payable.purchases, 0),
+  };
 }
 
 /** A date of the API (yyyy-MM-dd) as it reads in Ecuador: 28/11/2026. */

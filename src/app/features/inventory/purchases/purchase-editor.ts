@@ -31,6 +31,7 @@ import { UnitsApi } from '../../../api/inventory/units-api';
 import { problemCode, problemMessage } from '../../../api/problem';
 import { AuthService } from '../../../core/auth/auth.service';
 import { applyServerErrors, controlError } from '../../../shared/forms/server-errors';
+import { PurchasePayments } from './purchase-payments';
 import { PURCHASE_PAYMENT, PURCHASE_STATUS, VAT_RATES } from '../labels';
 import { day } from './purchases-page';
 
@@ -43,7 +44,7 @@ const MESSAGES: Record<string, Record<string, string>> = {
   date: { required: 'Es obligatoria.' },
   invoiceNumber: { maxlength: 'Debe tener hasta 40 caracteres.' },
   notes: { maxlength: 'Debe tener hasta 500 caracteres.' },
-  itemId: { required: 'Elige un insumo.' },
+  itemId: { required: 'Elige un ingrediente.' },
   unit: { required: 'Elige la unidad.' },
   quantity: {
     required: 'Es obligatoria.',
@@ -53,7 +54,7 @@ const MESSAGES: Record<string, Record<string, string>> = {
   bonusQuantity: { pattern: 'Un número con hasta 3 decimales.' },
   unitPrice: { required: 'Es obligatorio.', pattern: 'Un valor con hasta 4 decimales.' },
   vatRate: { required: 'Es obligatorio.', pattern: 'Un porcentaje menor que 100.' },
-  expiryDate: { required: 'Este insumo se controla por lotes: escribe la fecha.' },
+  expiryDate: { required: 'Este ingrediente se controla por vencimiento: escribe la fecha.' },
   lotCode: { maxlength: 'Debe tener hasta 40 caracteres.' },
 };
 
@@ -76,6 +77,7 @@ function positive(control: AbstractControl): { positive: true } | null {
   imports: [
     ReactiveFormsModule,
     RouterLink,
+    PurchasePayments,
     NzAlertModule,
     NzButtonModule,
     NzDescriptionsModule,
@@ -262,7 +264,9 @@ export class PurchaseEditor {
       .pipe(switchMap((saved) => this.api.confirm(saved.id)))
       .subscribe({
         next: (confirmed) => {
-          this.messages.success(`Compra ${confirmed.number} confirmada: el stock ya entró.`);
+          this.messages.success(
+            `Compra ${confirmed.number} confirmada: ya entró a las existencias.`,
+          );
           this.show(confirmed);
           void this.router.navigate(['/inventario/compras', confirmed.id], { replaceUrl: true });
         },
@@ -341,6 +345,14 @@ export class PurchaseEditor {
   private lotOf(line: Record<string, string>): { expiryDate: string; lotCode?: string } {
     const code = (line['lotCode'] ?? '').trim();
     return { expiryDate: line['expiryDate'], ...(code ? { lotCode: code } : {}) };
+  }
+
+  /** Reads the purchase again: a payment changed what is owed. */
+  protected reload(): void {
+    const current = this.purchase();
+    if (current) {
+      this.load(current.id);
+    }
   }
 
   private load(id: string): void {

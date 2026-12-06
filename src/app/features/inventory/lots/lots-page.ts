@@ -12,7 +12,7 @@ import { ItemsApi } from '../../../api/inventory/items-api';
 import { LotQuery, LotsApi } from '../../../api/inventory/lots-api';
 import { CellDef, Column, DataTable } from '../../../shared/list/data-table';
 import { pagedList } from '../../../shared/list/paged-list';
-import { today } from '../payments/payment-form';
+import { today } from '../../../shared/money/money';
 import { day } from '../purchases/purchases-page';
 
 /** How soon a lot expires, and the color of its tag. */
@@ -69,8 +69,8 @@ export class LotsPage {
   protected readonly list = pagedList((query: LotQuery) => this.api.list(query), { size: 20 }, []);
 
   protected readonly columns: Column<Lot>[] = [
-    { key: 'item', title: 'Insumo', value: (lot) => lot.item.name },
-    { key: 'code', title: 'Lote', value: (lot) => lot.code ?? '—' },
+    { key: 'item', title: 'Ingrediente', value: (lot) => lot.item.name },
+    { key: 'code', title: 'Código', value: (lot) => lot.code ?? '—' },
     { key: 'expiryDate', title: 'Vence', value: (lot) => day(lot.expiryDate) },
     { key: 'state', title: 'Estado' },
     {

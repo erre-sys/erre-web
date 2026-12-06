@@ -58,9 +58,9 @@ export class StockPage {
   );
 
   protected readonly columns: Column<StockEntry>[] = [
-    { key: 'item', title: 'Insumo', value: (entry) => entry.item.name },
+    { key: 'item', title: 'Ingrediente', value: (entry) => entry.item.name },
     { key: 'category', title: 'Categoría' },
-    { key: 'quantity', title: 'Stock', align: 'right' },
+    { key: 'quantity', title: 'Hay', align: 'right' },
     {
       key: 'minimumStock',
       title: 'Mínimo',

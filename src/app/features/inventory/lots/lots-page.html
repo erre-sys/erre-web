@@ -1,9 +1,9 @@
 <div class="page-header">
   <div>
-    <h1>Lotes</h1>
+    <h1>Vencimientos</h1>
     <p class="subtitle">
-      Lo que queda de cada lote de los insumos con lotes. Las salidas usan primero el que vence
-      antes.
+      Lo que queda de cada ingreso de los ingredientes con vencimiento, el que vence antes primero.
+      Las salidas usan primero lo que vence antes.
     </p>
   </div>
 </div>
@@ -11,10 +11,10 @@
 <div class="toolbar">
   <nz-select
     class="filter-wide"
-    nzPlaceHolder="Insumo"
+    nzPlaceHolder="Ingrediente"
     nzAllowClear
     nzShowSearch
-    aria-label="Insumo"
+    aria-label="Ingrediente"
     [(ngModel)]="itemFilter"
     (ngModelChange)="list.filter({ item: $event ?? undefined })"
   >
@@ -43,8 +43,8 @@
   [list]="list"
   [columns]="columns"
   [trackBy]="id"
-  totalLabel="lotes"
-  noResult="No hay lotes con stock con esos filtros"
+  totalLabel="ingresos"
+  noResult="No hay nada por vencer con esos filtros"
 >
   <ng-template erreCell="state" let-lot>
     <nz-tag [nzColor]="state(lot).color">{{ state(lot).label }}</nz-tag>

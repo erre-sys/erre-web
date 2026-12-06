@@ -35,7 +35,7 @@ export const DIMENSIONS = Object.keys(DIMENSION_LABELS) as Dimension[];
 /** Spanish names of the item kinds. */
 export const KIND_LABELS: Record<ItemKind, string> = {
   PURCHASED: 'Comprado',
-  PREPARED: 'Elaborado',
+  PREPARED: 'Preparación',
 };
 
 export const KINDS = Object.keys(KIND_LABELS) as ItemKind[];
