@@ -64,7 +64,7 @@ export class ItemsPage {
     { key: 'stockUnit', title: 'Unidad de stock' },
     {
       key: 'minimumStock',
-      title: 'Stock mínimo',
+      title: 'Mínimo',
       align: 'right',
       value: (item) => `${item.minimumStock} ${DIMENSION_BASE_LABEL[item.dimension]}`,
     },
@@ -117,7 +117,7 @@ export class ItemsPage {
   protected onSaved(item: Item): void {
     const created = this.editing() === null;
     this.formVisible.set(false);
-    this.messages.success(created ? `Insumo «${item.name}» creado.` : 'Cambios guardados.');
+    this.messages.success(created ? `Ingrediente «${item.name}» creado.` : 'Cambios guardados.');
     this.list.reload();
   }
 

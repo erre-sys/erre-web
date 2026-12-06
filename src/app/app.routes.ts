@@ -13,13 +13,13 @@ export const routes: Routes = [
       },
       {
         path: 'inventario/unidades',
-        title: 'Unidades · erre',
+        title: 'Unidades de medida · erre',
         loadComponent: () =>
           import('./features/inventory/units/units-page').then((m) => m.UnitsPage),
       },
       {
-        path: 'inventario/insumos',
-        title: 'Insumos · erre',
+        path: 'inventario/ingredientes',
+        title: 'Ingredientes · erre',
         loadComponent: () =>
           import('./features/inventory/items/items-page').then((m) => m.ItemsPage),
       },
@@ -48,19 +48,13 @@ export const routes: Routes = [
           import('./features/inventory/purchases/purchase-editor').then((m) => m.PurchaseEditor),
       },
       {
-        path: 'inventario/pagos',
-        title: 'Pagos a proveedores · erre',
-        loadComponent: () =>
-          import('./features/inventory/payments/payments-page').then((m) => m.PaymentsPage),
-      },
-      {
-        path: 'inventario/lotes',
-        title: 'Lotes · erre',
+        path: 'inventario/vencimientos',
+        title: 'Vencimientos · erre',
         loadComponent: () => import('./features/inventory/lots/lots-page').then((m) => m.LotsPage),
       },
       {
-        path: 'inventario/stock',
-        title: 'Stock · erre',
+        path: 'inventario/existencias',
+        title: 'Existencias · erre',
         loadComponent: () =>
           import('./features/inventory/stock/stock-page').then((m) => m.StockPage),
       },
@@ -72,6 +66,11 @@ export const routes: Routes = [
             (m) => m.ProductionsPage,
           ),
       },
+      // Old addresses, so saved links keep working
+      { path: 'inventario/insumos', redirectTo: 'inventario/ingredientes' },
+      { path: 'inventario/stock', redirectTo: 'inventario/existencias' },
+      { path: 'inventario/lotes', redirectTo: 'inventario/vencimientos' },
+      { path: 'inventario/pagos', redirectTo: 'inventario/compras' },
       {
         path: 'inventario/proveedores',
         title: 'Proveedores · erre',

@@ -43,7 +43,7 @@ export class ProductionsPage {
       title: 'Fecha',
       value: (production) => this.dates.transform(production.createdAt, 'dd/MM/yyyy HH:mm'),
     },
-    { key: 'item', title: 'Insumo', value: (production) => production.item.name },
+    { key: 'item', title: 'Preparación', value: (production) => production.item.name },
     {
       key: 'quantity',
       title: 'Producido',

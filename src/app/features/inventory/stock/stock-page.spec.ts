@@ -71,7 +71,7 @@ describe('StockPage', () => {
     expect(text).toContain('Huevo');
     expect(text).toContain('Bajo');
     expect(text).toContain('$ 0.1211 / unit');
-    expect(page.querySelector('[aria-label="Kardex"]')).not.toBeNull();
+    expect(page.querySelector('[aria-label="Movimientos"]')).not.toBeNull();
     expect(page.querySelector('[aria-label="Salida o merma"]')).toBeNull();
   });
 

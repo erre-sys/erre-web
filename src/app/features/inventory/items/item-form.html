@@ -1,6 +1,6 @@
 <nz-modal
   [nzVisible]="visible()"
-  [nzTitle]="editing() ? 'Editar insumo' : 'Nuevo insumo'"
+  [nzTitle]="editing() ? 'Editar ingrediente' : 'Nuevo ingrediente'"
   [nzOkText]="editing() ? 'Guardar' : 'Crear'"
   nzCancelText="Cancelar"
   [nzOkLoading]="saving()"
@@ -28,7 +28,7 @@
           [nzExtra]="
             editing()
               ? 'No se puede cambiar.'
-              : 'Comprado: se compra (también lo que se revende). Elaborado: sale de una tanda.'
+              : 'Comprado: se compra (también lo que se revende). Preparación: se cocina en la producción, como el ragú.'
           "
         >
           <nz-radio-group formControlName="kind">
@@ -61,14 +61,14 @@
       </nz-form-item>
 
       <nz-form-item>
-        <nz-form-label nzRequired nzFor="item-unit">Unidad de stock</nz-form-label>
+        <nz-form-label nzRequired nzFor="item-unit">Unidad de existencias</nz-form-label>
         <nz-form-control
           [nzValidateStatus]="message('stockUnit') ? 'error' : ''"
           [nzErrorTip]="message('stockUnit')"
           [nzExtra]="
             editing()
-              ? 'No se puede cambiar: el kardex se lleva en esta unidad.'
-              : 'En qué se cuenta el stock. Se recomienda la base: g, ml o unidad.'
+              ? 'No se puede cambiar: los movimientos se llevan en esta unidad.'
+              : 'En qué se cuentan las existencias. Se recomienda la base: g, ml o unidad.'
           "
         >
           <nz-select
@@ -88,14 +88,14 @@
       </nz-form-item>
 
       <nz-form-item>
-        <nz-form-label nzRequired nzFor="item-minimum">Stock mínimo</nz-form-label>
+        <nz-form-label nzRequired nzFor="item-minimum">Mínimo</nz-form-label>
         <nz-form-control
           [nzValidateStatus]="message('minimumStock') ? 'error' : ''"
           [nzErrorTip]="message('minimumStock')"
           [nzExtra]="
             stockUnitLabel()
               ? 'En ' + stockUnitLabel() + '. Por debajo, el stock está bajo.'
-              : 'Por debajo, el stock está bajo.'
+              : 'Por debajo, avisa que queda poco.'
           "
         >
           <input nz-input id="item-minimum" formControlName="minimumStock" inputmode="decimal" />
@@ -119,12 +119,12 @@
         <nz-form-control
           [nzExtra]="
             item()?.tracksLots
-              ? 'Ya se controla por lotes: no se puede quitar.'
-              : 'Para perecibles: cada compra pide la fecha de vencimiento y las salidas usan primero lo que vence antes. Una vez activado no se puede quitar.'
+              ? 'Ya se controla por vencimiento: no se puede quitar.'
+              : 'Para perecibles: cada compra o producción pide la fecha de vencimiento y las salidas usan primero lo que vence antes. Una vez activado no se puede quitar.'
           "
         >
           <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
-          <label nz-checkbox formControlName="tracksLots">Controlar por lotes y vencimientos</label>
+          <label nz-checkbox formControlName="tracksLots">Controlar vencimientos</label>
         </nz-form-control>
       </nz-form-item>
     </form>

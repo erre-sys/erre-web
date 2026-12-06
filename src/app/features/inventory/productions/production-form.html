@@ -15,10 +15,10 @@
     <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="submit()">
       <div class="form-row">
         <nz-form-item>
-          <nz-form-label nzRequired nzFor="production-item">Insumo elaborado</nz-form-label>
+          <nz-form-label nzRequired nzFor="production-item">Preparación</nz-form-label>
           <nz-form-control
             [nzValidateStatus]="invalid(form.get('itemId')) ? 'error' : ''"
-            [nzErrorTip]="serverError(form.get('itemId')) || 'Elige el insumo elaborado.'"
+            [nzErrorTip]="serverError(form.get('itemId')) || 'Elige la preparación.'"
           >
             <nz-select
               id="production-item"
@@ -70,13 +70,13 @@
             <nz-form-item>
               <nz-form-control
                 [nzValidateStatus]="invalid(line.get('itemId')) ? 'error' : ''"
-                [nzErrorTip]="serverError(line.get('itemId')) || 'Elige un insumo.'"
+                [nzErrorTip]="serverError(line.get('itemId')) || 'Elige un ingrediente.'"
               >
                 <nz-select
                   formControlName="itemId"
                   nzShowSearch
-                  nzPlaceHolder="Insumo"
-                  [attr.aria-label]="'Insumo usado ' + (index + 1)"
+                  nzPlaceHolder="Ingrediente"
+                  [attr.aria-label]="'Ingrediente usado ' + (index + 1)"
                   (ngModelChange)="onItem(line, $event)"
                 >
                   @for (item of consumable(); track item.id) {
@@ -125,7 +125,7 @@
       </div>
       <button nz-button nzType="dashed" (click)="addLine()">
         <nz-icon nzType="plus" />
-        Agregar insumo
+        Agregar ingrediente
       </button>
 
       @if (producedWithLots()) {
@@ -136,14 +136,14 @@
               [nzValidateStatus]="invalid(form.get('expiryDate')) ? 'error' : ''"
               [nzErrorTip]="
                 serverError(form.get('expiryDate')) ||
-                'Este insumo se controla por lotes: escribe la fecha.'
+                'Esta preparación se controla por vencimiento: escribe la fecha.'
               "
             >
               <input nz-input id="production-expiry" type="date" formControlName="expiryDate" />
             </nz-form-control>
           </nz-form-item>
           <nz-form-item>
-            <nz-form-label nzFor="production-lot">Lote</nz-form-label>
+            <nz-form-label nzFor="production-lot">Código</nz-form-label>
             <nz-form-control
               [nzValidateStatus]="invalid(form.get('lotCode')) ? 'error' : ''"
               [nzErrorTip]="serverError(form.get('lotCode')) || 'Hasta 40 caracteres.'"
@@ -166,7 +166,7 @@
             nz-input
             id="production-note"
             formControlName="note"
-            placeholder="Tanda de la mañana"
+            placeholder="Producción de la mañana"
           />
         </nz-form-control>
       </nz-form-item>

@@ -1,13 +1,13 @@
 <div class="page-header">
   <div>
-    <h1>Insumos</h1>
+    <h1>Ingredientes</h1>
     <p class="subtitle">
-      Todo lo que entra a cocina: lo comprado y lo elaborado por tandas. El stock y los costos
-      llegan con las compras.
+      Todo lo que entra a cocina: lo que se compra y las preparaciones (subrecetas) que se cocinan.
+      Las existencias y los costos llegan con las compras y la producción.
     </p>
   </div>
   @if (canEdit()) {
-    <button nz-button nzType="primary" aria-label="Nuevo insumo" (click)="openCreate()">
+    <button nz-button nzType="primary" aria-label="Nuevo ingrediente" (click)="openCreate()">
       <nz-icon nzType="plus" />
       <span class="new-label">Nuevo</span>
     </button>
@@ -71,8 +71,8 @@
   [columns]="columns()"
   [trackBy]="id"
   [inactive]="inactive"
-  totalLabel="insumos"
-  noResult="No hay insumos con esos filtros"
+  totalLabel="ingredientes"
+  noResult="No hay ingredientes con esos filtros"
 >
   <ng-template erreCell="name" let-item>
     {{ item.name }}

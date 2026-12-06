@@ -1,9 +1,9 @@
 <div class="page-header">
   <div>
-    <h1>Stock</h1>
+    <h1>Existencias</h1>
     <p class="subtitle">
-      Cuánto hay de cada insumo y a qué costo promedio ponderado. Las salidas usan ese costo; las
-      compras confirmadas lo recalculan.
+      Cuánto hay de cada ingrediente y a qué costo promedio ponderado. Las salidas usan ese costo;
+      las compras confirmadas lo recalculan.
     </p>
   </div>
 </div>
@@ -13,8 +13,8 @@
     <nz-icon nzInputPrefix nzType="search" />
     <input
       nz-input
-      placeholder="Buscar insumo"
-      aria-label="Buscar insumo"
+      placeholder="Buscar ingrediente"
+      aria-label="Buscar ingrediente"
       [(ngModel)]="text"
       (ngModelChange)="list.search($event)"
     />
@@ -36,12 +36,12 @@
     class="filter"
     nzPlaceHolder="Nivel"
     nzAllowClear
-    aria-label="Nivel de stock"
+    aria-label="Nivel de existencias"
     [(ngModel)]="low"
     (ngModelChange)="list.filter({ low: $event ?? undefined })"
   >
-    <nz-option [nzValue]="true" nzLabel="Stock bajo" />
-    <nz-option [nzValue]="false" nzLabel="Stock suficiente" />
+    <nz-option [nzValue]="true" nzLabel="Queda poco" />
+    <nz-option [nzValue]="false" nzLabel="Suficiente" />
   </nz-select>
   <button nz-button nz-tooltip nzTooltipTitle="Recargar" (click)="list.reload()">
     <nz-icon nzType="reload" />
@@ -53,8 +53,8 @@
   [columns]="columns"
   [trackBy]="id"
   [inactive]="inactive"
-  totalLabel="insumos"
-  noResult="No hay insumos con esos filtros"
+  totalLabel="ingredientes"
+  noResult="No hay ingredientes con esos filtros"
 >
   <ng-template erreCell="quantity" let-entry>
     <strong>{{ entry.quantity }}</strong> {{ entry.stockUnit }}
@@ -67,8 +67,8 @@
       nz-button
       nzType="text"
       nz-tooltip
-      nzTooltipTitle="Kardex"
-      aria-label="Kardex"
+      nzTooltipTitle="Movimientos"
+      aria-label="Movimientos"
       (click)="kardexOf.set(entry)"
     >
       <nz-icon nzType="history" />

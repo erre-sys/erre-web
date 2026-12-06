@@ -2,8 +2,8 @@
   <div>
     <h1>Compras</h1>
     <p class="subtitle">
-      Un borrador se puede corregir; al confirmarlo entra el stock y se recalcula el costo promedio
-      de cada insumo.
+      Un borrador se puede corregir; al confirmarlo entra a las existencias y se recalcula el costo
+      promedio de cada ingrediente.
     </p>
   </div>
   @if (canCreate()) {
@@ -13,6 +13,20 @@
     </a>
   }
 </div>
+
+@if (owed().purchases > 0) {
+  <div class="owed" role="status">
+    <span>
+      Se debe <strong>$ {{ owed().balance }}</strong> en {{ owed().purchases }}
+      {{ owed().purchases === 1 ? 'compra' : 'compras' }}
+    </span>
+    @if (owed().overdue !== '0.00') {
+      <button nz-button nzType="link" nzDanger (click)="showOverdue()">
+        $ {{ owed().overdue }} vencido
+      </button>
+    }
+  </div>
+}
 
 <div class="toolbar">
   <nz-select

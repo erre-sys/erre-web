@@ -20,6 +20,8 @@ export interface PaymentQuery {
   text?: string;
   /** Supplier id. */
   supplier?: string;
+  /** Purchase id: only the payments that paid it. */
+  purchase?: string;
   status?: PaymentStatus;
   /** Dates as `yyyy-MM-dd`, both included. */
   from?: string;

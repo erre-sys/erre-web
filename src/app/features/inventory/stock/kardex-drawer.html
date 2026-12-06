@@ -1,6 +1,6 @@
 <nz-drawer
   [nzVisible]="entry() !== null"
-  [nzTitle]="'Kardex de ' + (entry()?.item?.name ?? '')"
+  [nzTitle]="'Movimientos de ' + (entry()?.item?.name ?? '')"
   nzWidth="min(960px, 100vw)"
   (nzOnClose)="closed.emit()"
 >
@@ -25,7 +25,7 @@
       [nzPageSize]="latest"
       [nzScroll]="{ x: 'max-content' }"
       nzSize="small"
-      nzNoResult="Este insumo todavía no tiene movimientos"
+      nzNoResult="Este ingrediente todavía no tiene movimientos"
     >
       <thead>
         <tr>
