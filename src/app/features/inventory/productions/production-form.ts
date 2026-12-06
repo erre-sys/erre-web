@@ -43,6 +43,12 @@ function positive(control: AbstractControl): { positive: true } | null {
     NzSelectModule,
     NzTooltipModule,
   ],
+  styles: `
+    .pax {
+      margin: -0.5rem 0 1rem;
+      font-weight: 500;
+    }
+  `,
   templateUrl: './production-form.html',
 })
 export class ProductionForm {
@@ -83,6 +89,37 @@ export class ProductionForm {
 
   /** The item produced keeps its stock in lots: the batch needs its expiry date. */
   protected readonly producedWithLots = computed(() => this.lotItem(this.producedId() ?? ''));
+
+  private readonly formValue = toSignal(this.form.valueChanges, { initialValue: {} });
+
+  /**
+   * Whole portions (pax) of what is being registered, with what is left; null when the
+   * preparation has no portion weight or the quantity is not valid yet.
+   */
+  protected readonly portions = computed(() => {
+    const value = this.formValue() as { itemId?: string; quantity?: string; unit?: string };
+    const item = this.items().find((candidate) => candidate.id === value.itemId);
+    const unit = this.units().find((candidate) => candidate.code === value.unit);
+    const stockUnit = this.units().find((candidate) => candidate.code === item?.stockUnit);
+    if (!item?.portionSize || !unit || !stockUnit || !QUANTITY.test(value.quantity ?? '')) {
+      return null;
+    }
+    return portionsOf(
+      Number(value.quantity) * (Number(unit.baseFactor) / Number(stockUnit.baseFactor)),
+      Number(item.portionSize),
+      item.stockUnit,
+    );
+  });
+
+  /** "= 13 pax (sobran 100 g)" under the total produced. */
+  protected readonly paxText = computed(() => {
+    const portions = this.portions();
+    if (!portions) {
+      return '';
+    }
+    const leftover = portions.leftover.startsWith('0 ') ? '' : ` (sobran ${portions.leftover})`;
+    return `= ${portions.pax} pax${leftover}`;
+  });
 
   private lotItem(itemId: string): boolean {
     return this.items().find((item) => item.id === itemId)?.tracksLots ?? false;
@@ -190,4 +227,19 @@ export class ProductionForm {
       unit: ['', Validators.required],
     });
   }
+}
+
+/**
+ * Whole portions in a quantity, and what is left, both in the stock unit. Counted in thousandths,
+ * like the API (3 decimals), so 4 kg in portions of 0.3 kg are 13 and 0.1 left, not 0.0999…
+ */
+export function portionsOf(
+  quantity: number,
+  portion: number,
+  unit: string,
+): { pax: number; leftover: string } {
+  const amount = Math.round(quantity * 1000);
+  const size = Math.round(portion * 1000);
+  const pax = Math.floor(amount / size);
+  return { pax, leftover: `${(amount - pax * size) / 1000} ${unit}` };
 }

@@ -50,6 +50,12 @@ export class ProductionsPage {
       align: 'right',
       value: (production) => `${production.quantity} ${production.stockUnit}`,
     },
+    {
+      key: 'portions',
+      title: 'Pax',
+      align: 'right',
+      value: (production) => (production.portions == null ? '—' : String(production.portions)),
+    },
     { key: 'cost', title: 'Costo', align: 'right', value: (production) => `$ ${production.cost}` },
     {
       key: 'unitCost',

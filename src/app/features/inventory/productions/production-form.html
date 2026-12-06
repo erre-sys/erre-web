@@ -35,7 +35,9 @@
         </nz-form-item>
         <div class="form-row">
           <nz-form-item>
-            <nz-form-label nzRequired nzFor="production-quantity">Producido</nz-form-label>
+            <nz-form-label nzRequired nzFor="production-quantity"
+              >Peso total producido</nz-form-label
+            >
             <nz-form-control
               [nzValidateStatus]="invalid(form.get('quantity')) ? 'error' : ''"
               [nzErrorTip]="
@@ -62,6 +64,10 @@
           </nz-form-item>
         </div>
       </div>
+
+      @if (paxText()) {
+        <p class="pax" role="status">{{ paxText() }}</p>
+      }
 
       <h3>Lo que usó</h3>
       <div formArrayName="consumptions">
