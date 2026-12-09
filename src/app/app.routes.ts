@@ -1,4 +1,6 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { AuthService } from './core/auth/auth.service';
 import { Shell } from './layout/shell';
 
 export const routes: Routes = [
@@ -8,63 +10,73 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: 'Inicio · erre',
+        title: 'Inicio',
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
       {
         path: 'inventario/unidades',
-        title: 'Unidades de medida · erre',
+        title: 'Unidades de medida',
         loadComponent: () =>
           import('./features/inventory/units/units-page').then((m) => m.UnitsPage),
       },
       {
         path: 'inventario/ingredientes',
-        title: 'Ingredientes · erre',
+        title: 'Ingredientes',
         loadComponent: () =>
           import('./features/inventory/items/items-page').then((m) => m.ItemsPage),
       },
       {
         path: 'inventario/categorias',
-        title: 'Categorías · erre',
+        title: 'Categorías',
         loadComponent: () =>
           import('./features/inventory/categories/categories-page').then((m) => m.CategoriesPage),
       },
       {
         path: 'inventario/compras',
-        title: 'Compras · erre',
+        title: 'Compras',
         loadComponent: () =>
           import('./features/inventory/purchases/purchases-page').then((m) => m.PurchasesPage),
       },
       {
         path: 'inventario/compras/nueva',
-        title: 'Nueva compra · erre',
+        title: 'Nueva compra',
         loadComponent: () =>
           import('./features/inventory/purchases/purchase-editor').then((m) => m.PurchaseEditor),
       },
       {
         path: 'inventario/compras/:id',
-        title: 'Compra · erre',
+        title: 'Compra',
         loadComponent: () =>
           import('./features/inventory/purchases/purchase-editor').then((m) => m.PurchaseEditor),
       },
       {
         path: 'inventario/vencimientos',
-        title: 'Vencimientos · erre',
+        title: 'Vencimientos',
         loadComponent: () => import('./features/inventory/lots/lots-page').then((m) => m.LotsPage),
       },
       {
         path: 'inventario/existencias',
-        title: 'Existencias · erre',
+        title: 'Existencias',
         loadComponent: () =>
           import('./features/inventory/stock/stock-page').then((m) => m.StockPage),
       },
       {
         path: 'inventario/produccion',
-        title: 'Producción · erre',
+        title: 'Producción',
         loadComponent: () =>
           import('./features/inventory/productions/productions-page').then(
             (m) => m.ProductionsPage,
           ),
+      },
+      {
+        path: 'ajustes/marca',
+        title: 'Marca',
+        // Only hides the screen: erre-negocio checks the permission again when saving
+        canActivate: [
+          () => inject(AuthService).hasRole('ADMIN') || inject(Router).createUrlTree(['/']),
+        ],
+        loadComponent: () =>
+          import('./features/settings/brand/brand-page').then((m) => m.BrandPage),
       },
       // Old addresses, so saved links keep working
       { path: 'inventario/insumos', redirectTo: 'inventario/ingredientes' },
@@ -73,7 +85,7 @@ export const routes: Routes = [
       { path: 'inventario/pagos', redirectTo: 'inventario/compras' },
       {
         path: 'inventario/proveedores',
-        title: 'Proveedores · erre',
+        title: 'Proveedores',
         loadComponent: () =>
           import('./features/inventory/suppliers/suppliers-page').then((m) => m.SuppliersPage),
       },

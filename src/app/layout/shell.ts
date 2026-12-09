@@ -7,6 +7,7 @@ import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { AlertBell } from './alert-bell';
 import { AuthService } from '../core/auth/auth.service';
+import { BrandService } from '../core/brand/brand.service';
 
 /** Entry of the side menu: a screen, or a group of screens. */
 interface NavItem {
@@ -43,6 +44,7 @@ const BUSINESS_ROLES = ['ADMIN', 'CAJERO', 'VENDEDOR'];
 })
 export class Shell {
   protected readonly auth = inject(AuthService);
+  protected readonly brand = inject(BrandService);
 
   private readonly allNav: NavItem[] = [
     { label: 'Inicio', icon: 'home', link: '/' },
@@ -70,6 +72,11 @@ export class Shell {
         },
       ],
     },
+    {
+      label: 'Ajustes',
+      icon: 'setting',
+      children: [{ label: 'Marca', icon: 'bg-colors', link: '/ajustes/marca', roles: ['ADMIN'] }],
+    },
   ];
 
   /**
@@ -85,7 +92,8 @@ export class Shell {
     const roles = this.auth.roles();
     return items
       .filter((item) => !item.roles || item.roles.some((role) => roles.includes(role)))
-      .map((item) => (item.children ? { ...item, children: this.visible(item.children) } : item));
+      .map((item) => (item.children ? { ...item, children: this.visible(item.children) } : item))
+      .filter((item) => !item.children || item.children.length > 0);
   }
 
   protected businessRoles(): string[] {

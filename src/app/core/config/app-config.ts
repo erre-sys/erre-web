@@ -14,6 +14,8 @@ export interface AppConfig {
   api: {
     /** Public path of the inventory API; the Ingress strips it (StripPrefix). */
     inventory: string;
+    /** Public path of the business API (brand of the business). */
+    business: string;
   };
 }
 
@@ -26,7 +28,12 @@ export async function loadAppConfig(url = '/config.json'): Promise<AppConfig> {
     throw new Error(`Cannot load ${url}: HTTP ${response.status}`);
   }
   const config = (await response.json()) as AppConfig;
-  if (!config?.auth?.issuer || !config.auth.clientId || !config.api?.inventory) {
+  if (
+    !config?.auth?.issuer ||
+    !config.auth.clientId ||
+    !config.api?.inventory ||
+    !config.api.business
+  ) {
     throw new Error(`Incomplete configuration in ${url}`);
   }
   return config;

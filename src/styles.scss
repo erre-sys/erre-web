@@ -15,12 +15,58 @@ h1 {
   margin-bottom: 1rem;
 }
 
-// NG-ZORRO derives the lightest tints of the primary color (selected menu entry, hovers) by
-// mixing, and for a dark teal they come out gray. Set them by hand; `html:root` outranks the
-// `:root` block the theme writes at runtime.
-html:root {
-  --ant-primary-1: #e6f2f1;
-  --ant-primary-2: #c9e4e1;
+/*
+ * Brand of the business with a secondary color: the header and the side menu of the shell take it,
+ * with white text (erre-negocio only accepts colors readable with white text). Global, because the
+ * titles of the submenus are rendered inside NG-ZORRO's own components.
+ */
+.shell.branded {
+  .header {
+    background: var(--erre-secondary);
+    border-bottom-color: transparent;
+    color: #fff;
+
+    .brand,
+    .toggle,
+    .user button {
+      color: #fff;
+    }
+  }
+
+  .sider {
+    background: var(--erre-secondary);
+    border-right-color: transparent;
+
+    .ant-menu {
+      background: transparent;
+      color: rgb(255 255 255 / 85%);
+      border-inline-end: none;
+    }
+
+    .ant-menu-sub.ant-menu-inline {
+      background: rgb(0 0 0 / 12%);
+    }
+
+    .ant-menu-submenu-title,
+    .ant-menu-submenu-arrow {
+      color: rgb(255 255 255 / 85%);
+    }
+
+    .ant-menu-item:hover,
+    .ant-menu-submenu-title:hover {
+      color: #fff;
+      background: rgb(255 255 255 / 10%);
+    }
+
+    .ant-menu-item-selected {
+      color: #fff;
+      background: rgb(255 255 255 / 20%);
+
+      &::after {
+        border-color: #fff;
+      }
+    }
+  }
 }
 
 // Shared layout of the list screens
