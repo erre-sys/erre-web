@@ -13,7 +13,7 @@ export function provideAuth(config: AppConfig): EnvironmentProviders {
   return makeEnvironmentProviders([
     provideOAuthClient({
       resourceServer: {
-        allowedUrls: [config.api.inventory],
+        allowedUrls: [config.api.inventory, config.api.business],
         sendAccessToken: true,
       },
     }),

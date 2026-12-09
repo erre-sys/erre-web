@@ -1,0 +1,149 @@
+<div class="page-header">
+  <div>
+    <h1>Marca</h1>
+    <p class="subtitle">El nombre y los colores que ven la app y el inicio de sesión.</p>
+  </div>
+</div>
+
+<div class="layout">
+  <form nz-form nzLayout="vertical" class="card" [formGroup]="form" (ngSubmit)="submit()">
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+
+    <nz-form-item>
+      <nz-form-label nzRequired nzFor="name">Nombre del negocio</nz-form-label>
+      <nz-form-control
+        [nzValidateStatus]="message('name') ? 'error' : ''"
+        [nzErrorTip]="message('name')"
+      >
+        <input nz-input id="name" formControlName="name" autocomplete="organization" />
+      </nz-form-control>
+    </nz-form-item>
+
+    <ng-template
+      #colorField
+      let-field="field"
+      let-label="label"
+      let-required="required"
+      let-use="use"
+    >
+      <nz-form-item>
+        <nz-form-label [nzRequired]="required" [nzFor]="field">{{ label }}</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message(field) ? 'error' : ''"
+          [nzErrorTip]="message(field)"
+          [nzExtra]="extra(field, use)"
+        >
+          <div class="color">
+            <input
+              type="color"
+              class="picker"
+              [attr.aria-label]="'Elegir ' + label.toLowerCase()"
+              [value]="pickerValue(field)"
+              (input)="pick(field, $event)"
+            />
+            <input
+              nz-input
+              [id]="field"
+              [formControlName]="field"
+              placeholder="#0f766e"
+              maxlength="7"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            @if (!required) {
+              <button
+                nz-button
+                type="button"
+                nzType="text"
+                [attr.aria-label]="'Quitar ' + label.toLowerCase()"
+                [disabled]="!hasValue(field)"
+                (click)="clear(field)"
+              >
+                <nz-icon nzType="close-circle" />
+              </button>
+            }
+          </div>
+        </nz-form-control>
+      </nz-form-item>
+    </ng-template>
+
+    <ng-container
+      [ngTemplateOutlet]="colorField"
+      [ngTemplateOutletContext]="{
+        field: 'primaryColor',
+        label: 'Color principal',
+        required: true,
+        use: 'Botones, enlaces y la opción elegida del menú.',
+      }"
+    />
+    <ng-container
+      [ngTemplateOutlet]="colorField"
+      [ngTemplateOutletContext]="{
+        field: 'secondaryColor',
+        label: 'Color secundario',
+        required: false,
+        use: 'Encabezado y menú lateral. Opcional: sin él, quedan en blanco.',
+      }"
+    />
+    <ng-container
+      [ngTemplateOutlet]="colorField"
+      [ngTemplateOutletContext]="{
+        field: 'tertiaryColor',
+        label: 'Color terciario',
+        required: false,
+        use: 'Etiquetas y destacados. Opcional.',
+      }"
+    />
+
+    <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">Guardar</button>
+  </form>
+
+  <section class="card preview" aria-label="Vista previa">
+    <h2>Vista previa</h2>
+    @let look = preview();
+    <div class="mini-app">
+      <div
+        class="mini-header"
+        [class.colored]="look.secondary"
+        [style.background]="look.secondary ?? '#fff'"
+      >
+        <span class="mini-brand" [style.color]="look.secondary ? '#fff' : look.primary">
+          {{ look.name }}
+        </span>
+        <nz-tag [nzColor]="look.tertiary ?? 'cyan'">ADMIN</nz-tag>
+      </div>
+      <div class="mini-body">
+        <ul class="mini-menu" [class.colored]="look.secondary" [style.background]="look.secondary">
+          <li>Inicio</li>
+          <li
+            class="selected"
+            [style.background]="look.secondary ? 'rgb(255 255 255 / 20%)' : look.primaryLight"
+            [style.color]="look.secondary ? '#fff' : look.primary"
+          >
+            Compras
+          </li>
+          <li>Existencias</li>
+        </ul>
+        <div class="mini-content">
+          <p>Así se ven los botones y enlaces:</p>
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [style.background]="look.primary"
+            [style.border-color]="look.primary"
+          >
+            + Nueva compra
+          </button>
+          <p>
+            <a [style.color]="look.primary" (click)="$event.preventDefault()" href="#"
+              >Ver el kárdex</a
+            >
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

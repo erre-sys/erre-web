@@ -13,7 +13,7 @@ describe('loadAppConfig', () => {
   it('returns a complete configuration', async () => {
     const config = {
       auth: { issuer: 'https://auth.example/realms/erre', clientId: 'erre-web' },
-      api: { inventory: '/api/v1/inventario' },
+      api: { inventory: '/api/v1/inventario', business: '/api/v1/negocio' },
     };
     respond(200, config);
 
@@ -28,6 +28,15 @@ describe('loadAppConfig', () => {
 
   it('fails when a field is missing', async () => {
     respond(200, { auth: { issuer: 'x' }, api: {} });
+
+    await expect(loadAppConfig()).rejects.toThrow('Incomplete configuration');
+  });
+
+  it('fails without the path of the business API', async () => {
+    respond(200, {
+      auth: { issuer: 'https://auth.example/realms/erre', clientId: 'erre-web' },
+      api: { inventory: '/api/v1/inventario' },
+    });
 
     await expect(loadAppConfig()).rejects.toThrow('Incomplete configuration');
   });

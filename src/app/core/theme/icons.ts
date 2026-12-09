@@ -32,6 +32,8 @@ import {
   WarningOutline,
   ExclamationCircleOutline,
   FieldTimeOutline,
+  SettingOutline,
+  BgColorsOutline,
 } from '@ant-design/icons-angular/icons';
 
 /**
@@ -72,4 +74,6 @@ export const ICONS = [
   WarningOutline,
   ExclamationCircleOutline,
   FieldTimeOutline,
+  SettingOutline,
+  BgColorsOutline,
 ];

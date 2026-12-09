@@ -1,0 +1,212 @@
+openapi: 3.1.0
+info:
+  title: erre negocio API
+  version: 0.2.0
+  description: |
+    Contract of the negocio service (contract-first: the code and the clients follow this
+    file): the data of the business. For now, its brand (ADR 0032).
+
+    Conventions:
+    - Every endpoint requires a Keycloak bearer token (realm `erre`), except `GET /brand`, which the
+      login reads before anyone signs in. Required permissions are listed in each operation; roles
+      map to permissions in the service.
+    - Nothing is deleted: records are inactivated (`active: false`).
+    - Decimal values and money travel as strings to keep their exact precision (`"2.5"`).
+    - Errors use Problem Details (RFC 9457). `title` and `detail` are user-facing and in Spanish;
+      `code` is a stable identifier for clients.
+  license:
+    name: AGPL-3.0-only
+    url: https://www.gnu.org/licenses/agpl-3.0.html
+servers:
+  - url: /api/v1/negocio
+    description: |
+      Public path. The Ingress strips this prefix (Traefik StripPrefix), so the service itself
+      serves `/brand`.
+security:
+  - bearerAuth: []
+tags:
+  - name: brand
+    description: Name and colors of the business, shown by the app and the login.
+paths:
+  /brand:
+    get:
+      tags: [brand]
+      operationId: getBrand
+      summary: The brand of the business
+      description: |
+        Public: no token. Until the admin sets the brand, it returns the brand of erre.
+        The response carries an `ETag` and `Cache-Control: no-cache`; send the `ETag` back in
+        `If-None-Match` and the service answers 304 without a body when nothing changed.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: The brand
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+        '304':
+          description: Not changed since the `ETag` in `If-None-Match`
+    put:
+      tags: [brand]
+      operationId: updateBrand
+      summary: Replace the brand
+      description: |
+        Requires `brand:update` (role ADMIN). Sends the whole brand: a color left out is removed.
+        Every color must be readable with white text (contrast of at least 4.5:1, WCAG AA).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BrandUpdate'
+            example:
+              name: Al Vacío
+              primaryColor: '#7c2d12'
+              secondaryColor: '#1e3a8a'
+      responses:
+        '200':
+          description: The brand as stored
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  headers:
+    ETag:
+      description: Version of the brand; changes whenever the brand changes
+      schema:
+        type: string
+  parameters:
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: The `ETag` of the brand the client already has
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Invalid input (code `VALIDATION_FAILED`); `errors` lists each field
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Datos no válidos
+            status: 400
+            detail: Revisa los campos marcados.
+            instance: /api/v1/negocio/brand
+            code: VALIDATION_FAILED
+            errors:
+              - field: primaryColor
+                message: 'Con texto blanco no se lee bien (contraste 2,5:1; el mínimo es 4,5:1). Elige un tono más oscuro.'
+    Unauthorized:
+      description: Missing or invalid token
+    Forbidden:
+      description: |
+        The token lacks the required permission. A `PUT` without any token also returns 403,
+        because CSRF protection runs before authentication for requests without a bearer token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnsupportedMediaType:
+      description: The body is not JSON (code `UNSUPPORTED_MEDIA_TYPE`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Color:
+      type: string
+      pattern: '^#[0-9a-fA-F]{6}$'
+      description: Hexadecimal `#rrggbb`. The service stores and returns it in lower case.
+      examples: ['#0f766e']
+    Brand:
+      type: object
+      additionalProperties: false
+      description: Public, so it carries nothing but the name and the colors.
+      required: [name, primaryColor]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        primaryColor:
+          $ref: '#/components/schemas/Color'
+        secondaryColor:
+          oneOf:
+            - $ref: '#/components/schemas/Color'
+            - type: 'null'
+        tertiaryColor:
+          oneOf:
+            - $ref: '#/components/schemas/Color'
+            - type: 'null'
+    BrandUpdate:
+      type: object
+      additionalProperties: false
+      required: [name, primaryColor]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        primaryColor:
+          $ref: '#/components/schemas/Color'
+        secondaryColor:
+          $ref: '#/components/schemas/Color'
+        tertiaryColor:
+          $ref: '#/components/schemas/Color'
+    Problem:
+      type: object
+      description: Problem Details (RFC 9457) with a stable `code` and optional field errors.
+      required: [title, status]
+      properties:
+        type:
+          type: string
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          enum: [VALIDATION_FAILED, FORBIDDEN, UNSUPPORTED_MEDIA_TYPE]
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string

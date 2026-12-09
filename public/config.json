@@ -4,6 +4,7 @@
     "clientId": "erre-web"
   },
   "api": {
-    "inventory": "/api/v1/inventario"
+    "inventory": "/api/v1/inventario",
+    "business": "/api/v1/negocio"
   }
 }

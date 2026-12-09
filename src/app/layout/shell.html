@@ -1,4 +1,4 @@
-<nz-layout class="shell">
+<nz-layout class="shell" [class.branded]="!!brand.brand().secondaryColor">
   <nz-header class="header">
     <div class="start">
       <button
@@ -11,14 +11,14 @@
       >
         <nz-icon [nzType]="collapsed() ? 'menu-unfold' : 'menu-fold'" />
       </button>
-      <span class="brand">erre</span>
+      <span class="brand">{{ brand.name() }}</span>
     </div>
     <div class="user">
       <erre-alert-bell />
       <nz-icon nzType="user" />
       <span class="user-name">{{ auth.username() }}</span>
       @for (role of businessRoles(); track role) {
-        <nz-tag nzColor="cyan">{{ role }}</nz-tag>
+        <nz-tag [nzColor]="brand.brand().tertiaryColor ?? 'cyan'">{{ role }}</nz-tag>
       }
       <button nz-button nzType="text" aria-label="Salir" (click)="auth.logout()">
         <nz-icon nzType="logout" />
