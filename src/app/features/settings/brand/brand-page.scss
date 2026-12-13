@@ -9,6 +9,11 @@
   }
 }
 
+.column {
+  display: grid;
+  gap: 1.5rem;
+}
+
 .card {
   padding: 1.5rem;
   background: #fff;
@@ -85,4 +90,52 @@ h2 {
 .mini-content {
   padding: 1rem;
   background: #f5f7f8;
+}
+
+.logo-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 7rem;
+  padding: 0.75rem;
+  background: #f5f7f8;
+  border: 1px dashed #d9d9d9;
+  border-radius: 8px;
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+}
+
+.no-logo {
+  color: rgb(0 0 0 / 45%);
+}
+
+.hint {
+  margin: 0.75rem 0;
+  color: rgb(0 0 0 / 45%);
+}
+
+// Hidden: the button opens it, so it looks like the rest of the app
+.file {
+  display: none;
+}
+
+.logo-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.mini-start {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mini-logo {
+  max-width: 5rem;
+  height: 1.5rem;
+  object-fit: contain;
 }

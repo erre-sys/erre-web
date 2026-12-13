@@ -1,14 +1,14 @@
 openapi: 3.1.0
 info:
   title: erre negocio API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Contract of the negocio service (contract-first: the code and the clients follow this
     file): the data of the business. For now, its brand (ADR 0032).
 
     Conventions:
-    - Every endpoint requires a Keycloak bearer token (realm `erre`), except `GET /brand`, which the
-      login reads before anyone signs in. Required permissions are listed in each operation; roles
+    - Every endpoint requires a Keycloak bearer token (realm `erre`), except `GET /brand` and
+      `GET /brand/logo`, which the login reads before anyone signs in. Required permissions are listed in each operation; roles
       map to permissions in the service.
     - Nothing is deleted: records are inactivated (`active: false`).
     - Decimal values and money travel as strings to keep their exact precision (`"2.5"`).
@@ -87,6 +87,101 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
+  /brand/logo:
+    get:
+      tags: [brand]
+      operationId: getBrandLogo
+      summary: The logo of the business
+      description: |
+        Public: no token. PNG, JPEG or WebP, with an `ETag` (the `logoVersion` of the brand) and
+        `Cache-Control: no-cache`. Clients add the version to the address (`?v=<logoVersion>`), so a
+        new logo is never hidden by a cached one.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: The image
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            image/png:
+              schema: { type: string, contentMediaType: image/png }
+            image/jpeg:
+              schema: { type: string, contentMediaType: image/jpeg }
+            image/webp:
+              schema: { type: string, contentMediaType: image/webp }
+        '304':
+          description: Not changed since the `ETag` in `If-None-Match`
+        '404':
+          $ref: '#/components/responses/LogoNotFound'
+    put:
+      tags: [brand]
+      operationId: updateBrandLogo
+      summary: Replace the logo
+      description: |
+        Requires `brand:update` (role ADMIN). The raw image as the body: PNG, JPEG or WebP, up to
+        1 MB (1048576 bytes). The type is checked from the bytes of the file, not from its header;
+        SVG is not accepted, because it can carry scripts. Returns the brand with its new
+        `logoVersion`.
+      requestBody:
+        required: true
+        content:
+          image/png:
+            schema: { type: string, contentMediaType: image/png }
+          image/jpeg:
+            schema: { type: string, contentMediaType: image/jpeg }
+          image/webp:
+            schema: { type: string, contentMediaType: image/webp }
+      responses:
+        '200':
+          description: The brand with its new logo
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+        '400':
+          description: Empty, larger than 1 MB, or not a PNG, JPEG or WebP (code `INVALID_LOGO`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Logo no válido
+                status: 400
+                detail: El logo debe ser una imagen PNG, JPEG o WebP.
+                instance: /api/v1/negocio/brand/logo
+                code: INVALID_LOGO
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+    delete:
+      tags: [brand]
+      operationId: deleteBrandLogo
+      summary: Remove the logo
+      description: "Requires `brand:update` (role ADMIN). Without a logo, nothing changes."
+      responses:
+        '200':
+          description: The brand without logo
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 components:
   securitySchemes:
     bearerAuth:
@@ -133,6 +228,12 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    LogoNotFound:
+      description: The business has no logo (code `LOGO_NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     UnsupportedMediaType:
       description: The body is not JSON (code `UNSUPPORTED_MEDIA_TYPE`)
       content:
@@ -148,7 +249,7 @@ components:
     Brand:
       type: object
       additionalProperties: false
-      description: Public, so it carries nothing but the name and the colors.
+      description: Public, so it carries nothing but the name, the colors and which logo it has.
       required: [name, primaryColor]
       properties:
         name:
@@ -165,6 +266,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Color'
             - type: 'null'
+        logoVersion:
+          type: [string, 'null']
+          pattern: '^[0-9a-f]{16}$'
+          description: |
+            Null without logo. Changes with the image: use it in the address of the logo
+            (`brand/logo?v=<logoVersion>`).
     BrandUpdate:
       type: object
       additionalProperties: false
@@ -198,7 +305,7 @@ components:
           type: string
         code:
           type: string
-          enum: [VALIDATION_FAILED, FORBIDDEN, UNSUPPORTED_MEDIA_TYPE]
+          enum: [VALIDATION_FAILED, INVALID_LOGO, LOGO_NOT_FOUND, FORBIDDEN, UNSUPPORTED_MEDIA_TYPE]
         errors:
           type: array
           items:

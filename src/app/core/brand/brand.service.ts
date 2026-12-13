@@ -12,7 +12,11 @@ export const ERRE_BRAND: Brand = {
   primaryColor: ERRE_THEME.primaryColor ?? '#0f766e',
   secondaryColor: null,
   tertiaryColor: null,
+  logoVersion: null,
 };
+
+/** The icon of the tab when the business has no logo (src/index.html). */
+export const ERRE_FAVICON = 'favicon.ico';
 
 /** How long the start of the app waits for the brand before showing the one of erre. */
 const LOAD_TIMEOUT_MS = 2000;
@@ -22,6 +26,8 @@ const LOAD_TIMEOUT_MS = 2000;
  * NG-ZORRO and its light tints, and two CSS variables for the rest:
  * - `--erre-secondary`: header and side menu (only when the business chose it).
  * - `--erre-tertiary`: tags and highlights (only when the business chose it).
+ *
+ * The logo, when the business has one, goes in the header and in the tab of the browser.
  *
  * If erre-negocio does not answer, the app keeps the brand of erre: never a broken screen.
  */
@@ -34,6 +40,12 @@ export class BrandService {
 
   readonly brand = this.current.asReadonly();
   readonly name = computed(() => this.current().name);
+
+  /** Address of the logo of the business, or null without logo. */
+  readonly logoUrl = computed(() => {
+    const version = this.current().logoVersion;
+    return version ? this.api.logoUrl(version) : null;
+  });
 
   /** Before the app starts. Never fails: without an answer in time, the brand of erre. */
   async load(): Promise<void> {
@@ -56,6 +68,20 @@ export class BrandService {
     root.setProperty('--ant-primary-2', tint(brand.primaryColor, 0.78));
     setOrRemove(root, '--erre-secondary', brand.secondaryColor);
     setOrRemove(root, '--erre-tertiary', brand.tertiaryColor);
+    this.setFavicon(this.logoUrl());
+  }
+
+  /** The logo of the business in the tab of the browser; without logo, the icon of erre. */
+  private setFavicon(logoUrl: string | null): void {
+    let icon = this.document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!icon) {
+      icon = this.document.createElement('link');
+      icon.rel = 'icon';
+      this.document.head.appendChild(icon);
+    }
+    // The type comes from the image itself (PNG, JPEG or WebP)
+    icon.removeAttribute('type');
+    icon.setAttribute('href', logoUrl ?? ERRE_FAVICON);
   }
 }
 

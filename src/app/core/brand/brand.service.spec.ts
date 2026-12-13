@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { NzConfigService } from 'ng-zorro-antd/core/config';
 import { APP_CONFIG } from '../config/app-config';
-import { BrandService, ERRE_BRAND } from './brand.service';
+import { BrandService, ERRE_BRAND, ERRE_FAVICON } from './brand.service';
 
 const AL_VACIO = {
   name: 'Al Vacío',
@@ -72,5 +72,18 @@ describe('BrandService', () => {
 
     expect(style.getPropertyValue('--erre-secondary')).toBe('');
     expect(style.getPropertyValue('--erre-tertiary')).toBe('#4c1d95');
+  });
+
+  it('shows the logo of the business in the tab, and the icon of erre without it', () => {
+    const icon = () =>
+      document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.getAttribute('href');
+
+    service.apply({ ...AL_VACIO, logoVersion: '0a1b2c3d4e5f6a7b' });
+    expect(service.logoUrl()).toBe('/api/negocio/brand/logo?v=0a1b2c3d4e5f6a7b');
+    expect(icon()).toBe('/api/negocio/brand/logo?v=0a1b2c3d4e5f6a7b');
+
+    service.apply({ ...AL_VACIO, logoVersion: null });
+    expect(service.logoUrl()).toBeNull();
+    expect(icon()).toBe(ERRE_FAVICON);
   });
 });

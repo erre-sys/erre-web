@@ -123,4 +123,92 @@ describe('BrandPage', () => {
 
     expect(text(fixture)).toContain('Debe tener entre 1 y 60 caracteres.');
   });
+
+  describe('logo', () => {
+    const LOGO_URL = '/api/negocio/brand/logo?v=0a1b2c3d4e5f6a7b';
+
+    function choose(fixture: ComponentFixture<BrandPage>, file: File): void {
+      const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+        'input[type="file"]',
+      );
+      if (!input) {
+        throw new Error('No file input');
+      }
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
+
+    function png(bytes = 10): File {
+      return new File([new Uint8Array(bytes)], 'logo.png', { type: 'image/png' });
+    }
+
+    it('uploads the chosen image and shows it everywhere', async () => {
+      const fixture = await render();
+      expect(text(fixture)).toContain('Sin logo');
+
+      const file = png();
+      choose(fixture, file);
+      const request = TestBed.inject(HttpTestingController).expectOne('/api/negocio/brand/logo');
+      expect(request.request.method).toBe('PUT');
+      expect(request.request.body).toBe(file);
+      expect(request.request.headers.get('Content-Type')).toBe('image/png');
+      request.flush({ ...TestBed.inject(BrandService).brand(), logoVersion: '0a1b2c3d4e5f6a7b' });
+      fixture.detectChanges();
+
+      expect(TestBed.inject(BrandService).logoUrl()).toBe(LOGO_URL);
+      const logo = (fixture.nativeElement as HTMLElement).querySelector<HTMLImageElement>(
+        '.logo-box img',
+      );
+      expect(logo?.getAttribute('src')).toBe(LOGO_URL);
+      expect(text(fixture)).toContain('Cambiar logo');
+    });
+
+    it('does not send a file erre-negocio would reject', async () => {
+      const fixture = await render();
+
+      choose(fixture, new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }));
+      expect(text(fixture)).toContain('El logo debe ser una imagen PNG, JPEG o WebP.');
+
+      choose(fixture, png(1024 * 1024 + 1));
+      expect(text(fixture)).toContain('El logo debe pesar hasta 1 MB.');
+
+      TestBed.inject(HttpTestingController).expectNone('/api/negocio/brand/logo');
+    });
+
+    it('shows the message of erre-negocio when it rejects the image', async () => {
+      const fixture = await render();
+
+      choose(fixture, png());
+      TestBed.inject(HttpTestingController).expectOne('/api/negocio/brand/logo').flush(
+        {
+          title: 'Logo no válido',
+          status: 400,
+          code: 'INVALID_LOGO',
+          detail: 'El logo debe ser una imagen PNG, JPEG o WebP.',
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
+      fixture.detectChanges();
+
+      expect(text(fixture)).toContain('El logo debe ser una imagen PNG, JPEG o WebP.');
+      expect(TestBed.inject(BrandService).logoUrl()).toBeNull();
+    });
+
+    it('removes the logo', async () => {
+      const fixture = await render();
+      const brands = TestBed.inject(BrandService);
+      brands.apply({ ...brands.brand(), logoVersion: '0a1b2c3d4e5f6a7b' });
+      fixture.detectChanges();
+
+      (fixture.componentInstance as unknown as { removeLogo(): void }).removeLogo();
+      const request = TestBed.inject(HttpTestingController).expectOne('/api/negocio/brand/logo');
+      expect(request.request.method).toBe('DELETE');
+      request.flush({ ...brands.brand(), logoVersion: null });
+      fixture.detectChanges();
+
+      expect(brands.logoUrl()).toBeNull();
+      expect(text(fixture)).toContain('Sin logo');
+    });
+  });
 });

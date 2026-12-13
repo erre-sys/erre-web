@@ -34,6 +34,7 @@ import {
   FieldTimeOutline,
   SettingOutline,
   BgColorsOutline,
+  UploadOutline,
 } from '@ant-design/icons-angular/icons';
 
 /**
@@ -76,4 +77,5 @@ export const ICONS = [
   FieldTimeOutline,
   SettingOutline,
   BgColorsOutline,
+  UploadOutline,
 ];

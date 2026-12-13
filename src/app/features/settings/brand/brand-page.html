@@ -1,104 +1,153 @@
 <div class="page-header">
   <div>
     <h1>Marca</h1>
-    <p class="subtitle">El nombre y los colores que ven la app y el inicio de sesión.</p>
+    <p class="subtitle">El logo, el nombre y los colores que ven la app y el inicio de sesión.</p>
   </div>
 </div>
 
 <div class="layout">
-  <form nz-form nzLayout="vertical" class="card" [formGroup]="form" (ngSubmit)="submit()">
-    @if (error()) {
-      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
-    }
+  <div class="column">
+    <section class="card" aria-labelledby="logo-title">
+      <h2 id="logo-title">Logo</h2>
+      @if (logoError()) {
+        <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="logoError()" />
+      }
+      <div class="logo-box">
+        @if (logoUrl(); as logo) {
+          <img [src]="logo" alt="Logo del negocio" />
+        } @else {
+          <span class="no-logo">Sin logo</span>
+        }
+      </div>
+      <p class="hint">
+        PNG, JPEG o WebP, hasta 1 MB. Se guarda al elegirlo y se ve en el encabezado, en la pestaña
+        del navegador y en el inicio de sesión.
+      </p>
+      <input
+        #logoFile
+        type="file"
+        class="file"
+        accept="image/png,image/jpeg,image/webp"
+        aria-label="Archivo del logo"
+        (change)="chooseLogo($event)"
+      />
+      <div class="logo-actions">
+        <button nz-button type="button" [nzLoading]="logoSaving()" (click)="logoFile.click()">
+          <nz-icon nzType="upload" />
+          {{ logoUrl() ? 'Cambiar logo' : 'Subir logo' }}
+        </button>
+        @if (logoUrl()) {
+          <button
+            nz-button
+            type="button"
+            nzDanger
+            [disabled]="logoSaving()"
+            nz-popconfirm
+            nzPopconfirmTitle="¿Quitar el logo? La app volverá a mostrar solo el nombre."
+            nzOkText="Quitar"
+            nzCancelText="Cancelar"
+            (nzOnConfirm)="removeLogo()"
+          >
+            Quitar
+          </button>
+        }
+      </div>
+    </section>
 
-    <nz-form-item>
-      <nz-form-label nzRequired nzFor="name">Nombre del negocio</nz-form-label>
-      <nz-form-control
-        [nzValidateStatus]="message('name') ? 'error' : ''"
-        [nzErrorTip]="message('name')"
-      >
-        <input nz-input id="name" formControlName="name" autocomplete="organization" />
-      </nz-form-control>
-    </nz-form-item>
+    <form nz-form nzLayout="vertical" class="card" [formGroup]="form" (ngSubmit)="submit()">
+      @if (error()) {
+        <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+      }
 
-    <ng-template
-      #colorField
-      let-field="field"
-      let-label="label"
-      let-required="required"
-      let-use="use"
-    >
       <nz-form-item>
-        <nz-form-label [nzRequired]="required" [nzFor]="field">{{ label }}</nz-form-label>
+        <nz-form-label nzRequired nzFor="name">Nombre del negocio</nz-form-label>
         <nz-form-control
-          [nzValidateStatus]="message(field) ? 'error' : ''"
-          [nzErrorTip]="message(field)"
-          [nzExtra]="extra(field, use)"
+          [nzValidateStatus]="message('name') ? 'error' : ''"
+          [nzErrorTip]="message('name')"
         >
-          <div class="color">
-            <input
-              type="color"
-              class="picker"
-              [attr.aria-label]="'Elegir ' + label.toLowerCase()"
-              [value]="pickerValue(field)"
-              (input)="pick(field, $event)"
-            />
-            <input
-              nz-input
-              [id]="field"
-              [formControlName]="field"
-              placeholder="#0f766e"
-              maxlength="7"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            @if (!required) {
-              <button
-                nz-button
-                type="button"
-                nzType="text"
-                [attr.aria-label]="'Quitar ' + label.toLowerCase()"
-                [disabled]="!hasValue(field)"
-                (click)="clear(field)"
-              >
-                <nz-icon nzType="close-circle" />
-              </button>
-            }
-          </div>
+          <input nz-input id="name" formControlName="name" autocomplete="organization" />
         </nz-form-control>
       </nz-form-item>
-    </ng-template>
 
-    <ng-container
-      [ngTemplateOutlet]="colorField"
-      [ngTemplateOutletContext]="{
-        field: 'primaryColor',
-        label: 'Color principal',
-        required: true,
-        use: 'Botones, enlaces y la opción elegida del menú.',
-      }"
-    />
-    <ng-container
-      [ngTemplateOutlet]="colorField"
-      [ngTemplateOutletContext]="{
-        field: 'secondaryColor',
-        label: 'Color secundario',
-        required: false,
-        use: 'Encabezado y menú lateral. Opcional: sin él, quedan en blanco.',
-      }"
-    />
-    <ng-container
-      [ngTemplateOutlet]="colorField"
-      [ngTemplateOutletContext]="{
-        field: 'tertiaryColor',
-        label: 'Color terciario',
-        required: false,
-        use: 'Etiquetas y destacados. Opcional.',
-      }"
-    />
+      <ng-template
+        #colorField
+        let-field="field"
+        let-label="label"
+        let-required="required"
+        let-use="use"
+      >
+        <nz-form-item>
+          <nz-form-label [nzRequired]="required" [nzFor]="field">{{ label }}</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message(field) ? 'error' : ''"
+            [nzErrorTip]="message(field)"
+            [nzExtra]="extra(field, use)"
+          >
+            <div class="color">
+              <input
+                type="color"
+                class="picker"
+                [attr.aria-label]="'Elegir ' + label.toLowerCase()"
+                [value]="pickerValue(field)"
+                (input)="pick(field, $event)"
+              />
+              <input
+                nz-input
+                [id]="field"
+                [formControlName]="field"
+                placeholder="#0f766e"
+                maxlength="7"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              @if (!required) {
+                <button
+                  nz-button
+                  type="button"
+                  nzType="text"
+                  [attr.aria-label]="'Quitar ' + label.toLowerCase()"
+                  [disabled]="!hasValue(field)"
+                  (click)="clear(field)"
+                >
+                  <nz-icon nzType="close-circle" />
+                </button>
+              }
+            </div>
+          </nz-form-control>
+        </nz-form-item>
+      </ng-template>
 
-    <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">Guardar</button>
-  </form>
+      <ng-container
+        [ngTemplateOutlet]="colorField"
+        [ngTemplateOutletContext]="{
+          field: 'primaryColor',
+          label: 'Color principal',
+          required: true,
+          use: 'Botones, enlaces y la opción elegida del menú.',
+        }"
+      />
+      <ng-container
+        [ngTemplateOutlet]="colorField"
+        [ngTemplateOutletContext]="{
+          field: 'secondaryColor',
+          label: 'Color secundario',
+          required: false,
+          use: 'Encabezado y menú lateral. Opcional: sin él, quedan en blanco.',
+        }"
+      />
+      <ng-container
+        [ngTemplateOutlet]="colorField"
+        [ngTemplateOutletContext]="{
+          field: 'tertiaryColor',
+          label: 'Color terciario',
+          required: false,
+          use: 'Etiquetas y destacados. Opcional.',
+        }"
+      />
+
+      <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">Guardar</button>
+    </form>
+  </div>
 
   <section class="card preview" aria-label="Vista previa">
     <h2>Vista previa</h2>
@@ -109,8 +158,13 @@
         [class.colored]="look.secondary"
         [style.background]="look.secondary ?? '#fff'"
       >
-        <span class="mini-brand" [style.color]="look.secondary ? '#fff' : look.primary">
-          {{ look.name }}
+        <span class="mini-start">
+          @if (look.logo) {
+            <img class="mini-logo" [src]="look.logo" alt="" />
+          }
+          <span class="mini-brand" [style.color]="look.secondary ? '#fff' : look.primary">
+            {{ look.name }}
+          </span>
         </span>
         <nz-tag [nzColor]="look.tertiary ?? 'cyan'">ADMIN</nz-tag>
       </div>

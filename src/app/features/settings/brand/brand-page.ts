@@ -14,6 +14,7 @@ import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { BrandApi } from '../../../api/business/brand-api';
 import { problemMessage } from '../../../api/problem';
@@ -43,6 +44,21 @@ function readable(control: AbstractControl<string>): ValidationErrors | null {
   return contrast < MIN_CONTRAST ? { unreadable: formatContrast(contrast) } : null;
 }
 
+/** The same limits as erre-negocio, checked before sending so a wrong file is not uploaded. */
+const LOGO_MAX_BYTES = 1024 * 1024;
+const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+
+/** The same messages as erre-negocio. */
+function logoProblem(file: File): string {
+  if (!LOGO_TYPES.includes(file.type)) {
+    return 'El logo debe ser una imagen PNG, JPEG o WebP.';
+  }
+  if (file.size > LOGO_MAX_BYTES) {
+    return 'El logo debe pesar hasta 1 MB.';
+  }
+  return file.size === 0 ? 'El archivo del logo está vacío.' : '';
+}
+
 const COLOR_MESSAGES = {
   required: 'Es obligatorio.',
   hex: 'Debe ser un color como #0f766e.',
@@ -54,9 +70,11 @@ function unreadableMessage(contrast: string): string {
 }
 
 /**
- * Ajustes → Marca (only ADMIN): name and up to three colors of the business, with a preview. The
- * contrast is checked while typing with the same formula as erre-negocio, which checks it again.
- * Once saved, the whole app is painted with the new brand without reloading.
+ * Ajustes → Marca (only ADMIN): logo, name and up to three colors of the business, with a preview.
+ * The contrast is checked while typing with the same formula as erre-negocio, which checks it
+ * again. Once saved, the whole app is painted with the new brand without reloading.
+ *
+ * The logo is saved apart from the form, as soon as it is chosen: it is a file, not a field.
  */
 @Component({
   selector: 'erre-brand-page',
@@ -69,6 +87,7 @@ function unreadableMessage(contrast: string): string {
     NzAlertModule,
     NzIconModule,
     NzTagModule,
+    NzPopconfirmModule,
   ],
   templateUrl: './brand-page.html',
   styleUrl: './brand-page.scss',
@@ -80,6 +99,9 @@ export class BrandPage {
 
   protected readonly saving = signal(false);
   protected readonly error = signal('');
+  protected readonly logoSaving = signal(false);
+  protected readonly logoError = signal('');
+  protected readonly logoUrl = this.brands.logoUrl;
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(60)]],
@@ -101,6 +123,7 @@ export class BrandPage {
       name: value.name?.trim() || this.brands.name(),
       primary,
       primaryLight: tint(primary, 0.9),
+      logo: this.brands.logoUrl(),
       secondary: valid(value.secondaryColor),
       tertiary: valid(value.tertiaryColor),
     };
@@ -161,6 +184,43 @@ export class BrandPage {
   protected clear(field: 'secondaryColor' | 'tertiaryColor'): void {
     this.form.controls[field].setValue('');
     this.form.controls[field].markAsDirty();
+  }
+
+  /** Uploads the chosen image; a file that erre-negocio would reject is not sent. */
+  protected chooseLogo(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // Empty again, so choosing the same file after an error uploads it again
+    input.value = '';
+    if (!file) {
+      return;
+    }
+    const problem = logoProblem(file);
+    if (problem) {
+      this.logoError.set(problem);
+      return;
+    }
+    this.saveLogo(this.api.updateLogo(file), 'Logo guardado.');
+  }
+
+  protected removeLogo(): void {
+    this.saveLogo(this.api.deleteLogo(), 'Logo quitado.');
+  }
+
+  private saveLogo(request: ReturnType<BrandApi['deleteLogo']>, done: string): void {
+    this.logoSaving.set(true);
+    this.logoError.set('');
+    request.subscribe({
+      next: (brand) => {
+        this.logoSaving.set(false);
+        this.brands.apply(brand);
+        this.messages.success(done);
+      },
+      error: (error: unknown) => {
+        this.logoSaving.set(false);
+        this.logoError.set(problemMessage(error));
+      },
+    });
   }
 
   protected submit(): void {
