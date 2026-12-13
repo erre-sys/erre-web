@@ -19,4 +19,24 @@ export class BrandApi {
   update(brand: BrandUpdate): Observable<Brand> {
     return this.http.put<Brand>(this.base, brand);
   }
+
+  /**
+   * Public address of the logo. The version goes in the address, so the browser never shows an old
+   * logo from its cache after a change.
+   */
+  logoUrl(version: string): string {
+    return `${this.base}/logo?v=${encodeURIComponent(version)}`;
+  }
+
+  /** Only ADMIN. The image itself as the body; erre-negocio checks its type from the bytes. */
+  updateLogo(file: Blob): Observable<Brand> {
+    return this.http.put<Brand>(`${this.base}/logo`, file, {
+      headers: { 'Content-Type': file.type },
+    });
+  }
+
+  /** Only ADMIN. Without a logo, nothing changes. */
+  deleteLogo(): Observable<Brand> {
+    return this.http.delete<Brand>(`${this.base}/logo`);
+  }
 }

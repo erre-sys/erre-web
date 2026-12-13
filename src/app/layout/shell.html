@@ -11,6 +11,10 @@
       >
         <nz-icon [nzType]="collapsed() ? 'menu-unfold' : 'menu-fold'" />
       </button>
+      @if (brand.logoUrl(); as logo) {
+        <!-- Decorative: the name next to it already says whose brand it is -->
+        <img class="logo" [src]="logo" alt="" />
+      }
       <span class="brand">{{ brand.name() }}</span>
     </div>
     <div class="user">
