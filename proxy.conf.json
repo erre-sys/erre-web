@@ -20,5 +20,16 @@
     "headers": {
       "X-Forwarded-Prefix": "/api/v1/negocio"
     }
+  },
+  "/api/v1/recetas": {
+    "target": "http://localhost:8083",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api/v1/recetas": ""
+    },
+    "headers": {
+      "X-Forwarded-Prefix": "/api/v1/recetas"
+    }
   }
 }

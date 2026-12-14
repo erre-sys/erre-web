@@ -1,0 +1,342 @@
+<div class="page-header">
+  <div>
+    <a routerLink="/recetas" class="back">
+      <nz-icon nzType="arrow-left" />
+      Recetas
+    </a>
+    <h1>
+      @if (recipe(); as current) {
+        {{ current.name }}
+        <nz-tag [nzColor]="current.mode === 'BATCH' ? 'purple' : 'blue'">
+          {{ modeLabels[current.mode] }}
+        </nz-tag>
+        @if (!current.active) {
+          <nz-tag>Inactiva</nz-tag>
+        }
+      } @else {
+        Nueva receta
+      }
+    </h1>
+  </div>
+  <div class="actions-bar">
+    @if (recipe(); as current) {
+      <nz-select
+        class="version"
+        aria-label="Versión"
+        [ngModel]="current.version.number"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="showVersion($event)"
+      >
+        @for (item of versions(); track item.number) {
+          <nz-option
+            [nzValue]="item.number"
+            [nzLabel]="
+              'Versión ' +
+              item.number +
+              (item.number === current.currentVersion ? ' (vigente)' : '')
+            "
+          />
+        }
+      </nz-select>
+    }
+    @if (editable()) {
+      <button nz-button nzType="primary" [nzLoading]="saving()" (click)="save()">
+        @if (!recipe()) {
+          Crear receta
+        } @else if (formulaChanged()) {
+          Guardar versión {{ (recipe()?.currentVersion ?? 0) + 1 }}
+        } @else {
+          Guardar
+        }
+      </button>
+    }
+  </div>
+</div>
+
+@if (error()) {
+  <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+}
+@if (!isCurrent()) {
+  <nz-alert
+    class="form-alert"
+    nzType="info"
+    nzShowIcon
+    nzMessage="Estás viendo una versión anterior: es historial y no se edita."
+  />
+}
+
+<nz-spin [nzSpinning]="loading()">
+  <div class="layout" [class.with-cost]="seesCosts() && recipe()">
+    <form nz-form nzLayout="vertical" [formGroup]="form" class="panel">
+      <div class="header-grid">
+        <nz-form-item class="wide">
+          <nz-form-label nzRequired nzFor="recipe-name">Nombre</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message(form.controls.name) ? 'error' : ''"
+            [nzErrorTip]="message(form.controls.name)"
+          >
+            <input
+              nz-input
+              id="recipe-name"
+              formControlName="name"
+              [maxlength]="nameMax"
+              placeholder="Ragú de res"
+            />
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item>
+          <nz-form-label nzFor="recipe-meal-times">Aplica para</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message(form.controls.mealTimeIds) ? 'error' : ''"
+            [nzErrorTip]="message(form.controls.mealTimeIds)"
+          >
+            <nz-select
+              id="recipe-meal-times"
+              nzMode="multiple"
+              nzPlaceHolder="Almuerzo, Cena…"
+              formControlName="mealTimeIds"
+            >
+              @for (item of mealTimes(); track item.id) {
+                <nz-option [nzValue]="item.id" [nzLabel]="item.name" />
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      <nz-form-item>
+        <nz-form-label nzRequired>Cómo se prepara</nz-form-label>
+        <nz-form-control [nzExtra]="modeHints[form.controls.mode.value]">
+          <nz-radio-group formControlName="mode" (ngModelChange)="onMode()">
+            @for (mode of modes; track mode) {
+              <!-- nz-radio-button renders its own input inside the label -->
+              <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+              <label nz-radio-button [nzValue]="mode">{{ modeLabels[mode] }}</label>
+            }
+          </nz-radio-group>
+        </nz-form-control>
+      </nz-form-item>
+
+      @if (form.controls.mode.value === 'BATCH') {
+        <nz-form-item>
+          <nz-form-label nzRequired>Preparación que produce</nz-form-label>
+          <nz-form-control
+            nzExtra="La preparación de inventario que entra a existencias con cada tanda."
+            [nzValidateStatus]="message(form.controls.producedItem) ? 'error' : ''"
+            [nzErrorTip]="message(form.controls.producedItem)"
+          >
+            <erre-part-picker
+              kind="prepared"
+              label="Preparación que produce"
+              [value]="form.controls.producedItem.value"
+              [disabled]="form.controls.producedItem.disabled"
+              [invalid]="!!message(form.controls.producedItem)"
+              (picked)="onProduced($event)"
+            />
+          </nz-form-control>
+        </nz-form-item>
+      }
+
+      <h2>Fórmula</h2>
+      <p class="subtitle">
+        Cuánto rinde, el tamaño de la porción y los minutos de trabajo. Cambiar la fórmula guarda
+        una versión nueva: las anteriores quedan como historial.
+      </p>
+      <div class="formula-grid">
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="recipe-yield">Rinde</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="
+              message(form.controls.yieldQuantity) || message(form.controls.yieldUnit)
+                ? 'error'
+                : ''
+            "
+            [nzErrorTip]="message(form.controls.yieldQuantity) || message(form.controls.yieldUnit)"
+          >
+            <div class="amount">
+              <input
+                nz-input
+                id="recipe-yield"
+                inputmode="decimal"
+                formControlName="yieldQuantity"
+                placeholder="2.5"
+              />
+              <nz-select
+                aria-label="Unidad de lo que rinde"
+                formControlName="yieldUnit"
+                nzPlaceHolder="Unidad"
+                (ngModelChange)="onYieldUnit()"
+              >
+                @for (unit of yieldUnits(); track unit.code) {
+                  <nz-option [nzValue]="unit.code" [nzLabel]="unit.code" />
+                }
+              </nz-select>
+            </div>
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="recipe-portion">Porción</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="
+              message(form.controls.portionQuantity) || message(form.controls.portionUnit)
+                ? 'error'
+                : ''
+            "
+            [nzErrorTip]="
+              message(form.controls.portionQuantity) || message(form.controls.portionUnit)
+            "
+          >
+            <div class="amount">
+              <input
+                nz-input
+                id="recipe-portion"
+                inputmode="decimal"
+                formControlName="portionQuantity"
+                placeholder="150"
+              />
+              <nz-select
+                aria-label="Unidad de la porción"
+                formControlName="portionUnit"
+                nzPlaceHolder="Unidad"
+              >
+                @for (unit of portionUnits(); track unit.code) {
+                  <nz-option [nzValue]="unit.code" [nzLabel]="unit.code" />
+                }
+              </nz-select>
+            </div>
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="recipe-minutes">Minutos de trabajo</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message(form.controls.minutes) ? 'error' : ''"
+            [nzErrorTip]="message(form.controls.minutes)"
+          >
+            <nz-input-number
+              id="recipe-minutes"
+              formControlName="minutes"
+              [nzMin]="0"
+              [nzStep]="5"
+              [nzPrecision]="0"
+            />
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      <h2>Ingredientes</h2>
+      @if (message(lines)) {
+        <p class="error-text" role="alert">
+          Agrega al menos un ingrediente (hasta {{ linesMax }}).
+        </p>
+      }
+      <div class="lines" formArrayName="lines">
+        @for (line of lines.controls; track line; let index = $index) {
+          <div class="line" [formGroupName]="index">
+            <nz-form-item class="part">
+              <nz-form-label nzRequired>
+                {{ lineKind(line) === 'recipe' ? 'Subreceta' : 'Ingrediente' }}
+              </nz-form-label>
+              <nz-form-control
+                [nzValidateStatus]="message(line.get('part')) ? 'error' : ''"
+                [nzErrorTip]="message(line.get('part'))"
+              >
+                <erre-part-picker
+                  [kind]="lineKind(line)"
+                  [label]="'Ingrediente ' + (index + 1)"
+                  [value]="linePart(line)"
+                  [disabled]="line.disabled"
+                  [invalid]="!!message(line.get('part'))"
+                  [excludeId]="recipe()?.id ?? null"
+                  (picked)="onPart(line, $event)"
+                />
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-label nzRequired>Cantidad</nz-form-label>
+              <nz-form-control
+                [nzValidateStatus]="message(line.get('quantity')) ? 'error' : ''"
+                [nzErrorTip]="message(line.get('quantity'))"
+              >
+                <input
+                  nz-input
+                  inputmode="decimal"
+                  formControlName="quantity"
+                  [attr.aria-label]="'Cantidad del ingrediente ' + (index + 1)"
+                />
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-label nzRequired>Unidad</nz-form-label>
+              <nz-form-control
+                [nzValidateStatus]="message(line.get('unit')) ? 'error' : ''"
+                [nzErrorTip]="message(line.get('unit'))"
+              >
+                <nz-select
+                  formControlName="unit"
+                  nzPlaceHolder="Unidad"
+                  [attr.aria-label]="'Unidad del ingrediente ' + (index + 1)"
+                >
+                  @for (unit of lineUnits(line); track unit.code) {
+                    <nz-option [nzValue]="unit.code" [nzLabel]="unit.code" />
+                  }
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+            @if (editable()) {
+              <button
+                nz-button
+                nzType="text"
+                nzDanger
+                class="remove"
+                nz-tooltip
+                nzTooltipTitle="Quitar"
+                [attr.aria-label]="'Quitar el ingrediente ' + (index + 1)"
+                (click)="removeLine(index)"
+              >
+                <nz-icon nzType="delete" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+      @if (editable() && lines.length < linesMax) {
+        <div class="add-line">
+          <button nz-button nzType="dashed" (click)="addLine('item')">
+            <nz-icon nzType="plus" />
+            Ingrediente
+          </button>
+          <button nz-button nzType="dashed" (click)="addLine('recipe')">
+            <nz-icon nzType="plus" />
+            Subreceta
+          </button>
+        </div>
+      }
+
+      <nz-form-item>
+        <nz-form-label nzFor="recipe-note">Notas de preparación</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message(form.controls.note) ? 'error' : ''"
+          [nzErrorTip]="message(form.controls.note)"
+        >
+          <textarea
+            nz-input
+            id="recipe-note"
+            rows="3"
+            formControlName="note"
+            [maxlength]="noteMax"
+          ></textarea>
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+
+    @if (seesCosts() && recipe(); as current) {
+      <aside>
+        <erre-recipe-cost-panel
+          [recipeId]="current.id"
+          [version]="current.version.number"
+          [stale]="formulaChanged()"
+        />
+      </aside>
+    }
+  </div>
+</nz-spin>

@@ -1,4 +1,4 @@
-import { FormGroup } from '@angular/forms';
+import { AbstractControl, FormGroup } from '@angular/forms';
 import { problemFieldErrors } from '../../api/problem';
 
 /**
@@ -30,6 +30,25 @@ export function controlError(form: FormGroup, field: string, messages: Record<st
   if (!errors) {
     return '';
   }
+  if (typeof errors['server'] === 'string') {
+    return errors['server'];
+  }
+  const key = Object.keys(errors).find((name) => name in messages);
+  return key ? messages[key] : '';
+}
+
+/**
+ * The message under a control once the user touched it: its server error, or the message of its
+ * first client-side error found in `messages` (error key → text).
+ */
+export function controlMessage(
+  control: AbstractControl | null,
+  messages: Record<string, string>,
+): string {
+  if (!control || !(control.touched || control.dirty) || !control.errors) {
+    return '';
+  }
+  const errors = control.errors;
   if (typeof errors['server'] === 'string') {
     return errors['server'];
   }

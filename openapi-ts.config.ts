@@ -12,6 +12,11 @@ export default defineConfig([
     plugins: ['@hey-api/typescript'],
   },
   {
+    input: './openapi/recipes-api.yaml',
+    output: 'src/app/api/generated/recipes',
+    plugins: ['@hey-api/typescript'],
+  },
+  {
     input: './openapi/business-api.yaml',
     output: 'src/app/api/generated/business',
     plugins: ['@hey-api/typescript'],
