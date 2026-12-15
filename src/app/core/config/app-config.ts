@@ -16,6 +16,8 @@ export interface AppConfig {
     inventory: string;
     /** Public path of the business API (brand of the business). */
     business: string;
+    /** Public path of the recipes API (recipes, costing, batches). */
+    recipes: string;
   };
 }
 
@@ -32,7 +34,8 @@ export async function loadAppConfig(url = '/config.json'): Promise<AppConfig> {
     !config?.auth?.issuer ||
     !config.auth.clientId ||
     !config.api?.inventory ||
-    !config.api.business
+    !config.api.business ||
+    !config.api.recipes
   ) {
     throw new Error(`Incomplete configuration in ${url}`);
   }

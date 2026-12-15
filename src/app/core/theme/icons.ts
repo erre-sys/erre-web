@@ -35,6 +35,8 @@ import {
   SettingOutline,
   BgColorsOutline,
   UploadOutline,
+  BookOutline,
+  FileTextOutline,
 } from '@ant-design/icons-angular/icons';
 
 /**
@@ -78,4 +80,6 @@ export const ICONS = [
   SettingOutline,
   BgColorsOutline,
   UploadOutline,
+  BookOutline,
+  FileTextOutline,
 ];

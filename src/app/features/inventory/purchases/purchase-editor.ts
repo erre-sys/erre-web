@@ -30,7 +30,11 @@ import { SuppliersApi } from '../../../api/inventory/suppliers-api';
 import { UnitsApi } from '../../../api/inventory/units-api';
 import { problemCode, problemMessage } from '../../../api/problem';
 import { AuthService } from '../../../core/auth/auth.service';
-import { applyServerErrors, controlError } from '../../../shared/forms/server-errors';
+import {
+  applyServerErrors,
+  controlError,
+  controlMessage,
+} from '../../../shared/forms/server-errors';
 import { PurchasePayments } from './purchase-payments';
 import { PURCHASE_PAYMENT, PURCHASE_STATUS, VAT_RATES } from '../labels';
 import { day } from './purchases-page';
@@ -228,15 +232,7 @@ export class PurchaseEditor {
   }
 
   protected message(control: AbstractControl | null, field: string): string {
-    if (!control || !(control.touched || control.dirty) || !control.errors) {
-      return '';
-    }
-    const errors = control.errors;
-    if (typeof errors['server'] === 'string') {
-      return errors['server'];
-    }
-    const key = Object.keys(errors).find((name) => name in (MESSAGES[field] ?? {}));
-    return key ? MESSAGES[field][key] : '';
+    return controlMessage(control, MESSAGES[field] ?? {});
   }
 
   protected headerMessage(field: string): string {

@@ -5,6 +5,7 @@
   },
   "api": {
     "inventory": "/api/v1/inventario",
-    "business": "/api/v1/negocio"
+    "business": "/api/v1/negocio",
+    "recipes": "/api/v1/recetas"
   }
 }

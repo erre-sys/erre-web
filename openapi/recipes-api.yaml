@@ -1,0 +1,1069 @@
+openapi: 3.1.0
+info:
+  title: erre recetas API
+  version: 0.4.0
+  description: |
+    Contract of the recetas service (contract-first: the code and the clients follow this
+    file). Recipes and their costing (discovery `arquitectura/discovery-recetas.md`). This version
+    has the base: the copy of units and ingredients that inventory sends by events (read only
+    here), how the business costs its recipes, and "aplica para".
+
+    Conventions:
+    - Every endpoint requires a Keycloak bearer token (realm `erre`). Required permissions are listed
+      in each operation; roles map to permissions in the service.
+    - Nothing is deleted: records are inactivated (`active: false`).
+    - Decimal values and money travel as strings to keep their exact precision (`"2.5"`).
+    - Errors use Problem Details (RFC 9457). `title` and `detail` are user-facing and in Spanish;
+      `code` is a stable identifier for clients.
+  license:
+    name: AGPL-3.0-only
+    url: https://www.gnu.org/licenses/agpl-3.0.html
+servers:
+  - url: /api/v1/recetas
+    description: |
+      Public path. The Ingress strips this prefix (Traefik StripPrefix), so the service itself
+      serves `/units`, `/ingredients`...
+security:
+  - bearerAuth: []
+tags:
+  - name: inventory-copy
+    description: Units and ingredients copied from erre-inventario by events. Read only.
+  - name: settings
+    description: How the business costs its recipes, and "aplica para".
+  - name: batches
+    description: |
+      Batches (tandas) of BATCH recipes. Registering one sends it to erre-inventario
+      (`recipes.production.registered`); inventory produces it or rejects it and the batch goes from
+      PENDING to APPLIED or REJECTED. A rejected batch stays rejected: producing again is a new one.
+  - name: alerts
+    description: The alerts of recipes for the bell, the same shape as those of inventory.
+  - name: recipes
+    description: |
+      Recipes, their versions and their cost. Every change of the formula is a new version, so the
+      history of costs stays. Quantities are written in any unit of their dimension and answered in
+      base units (g, ml, unit).
+paths:
+  /units:
+    get:
+      tags: [inventory-copy]
+      operationId: listUnits
+      summary: The units recipes knows, active or not
+      description: "Requires `recipes:read`. By dimension, then by base factor."
+      responses:
+        '200':
+          description: The units
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UnitList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /ingredients:
+    get:
+      tags: [inventory-copy]
+      operationId: listIngredients
+      summary: The ingredients recipes can use, by name, paginated
+      description: |
+        Requires `recipes:read`. The costs come only with `costs:read` (ADMIN, CAJERO); for
+        VENDEDOR, `cost` is always null.
+      parameters:
+        - name: text
+          in: query
+          description: Part of the name, ignoring case and accents.
+          schema: { type: string }
+        - name: kind
+          in: query
+          schema: { type: string, enum: [PURCHASED, PREPARED] }
+        - name: active
+          in: query
+          description: Without it, active and inactive.
+          schema: { type: boolean }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of ingredients
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IngredientPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /ingredients/{itemId}:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [inventory-copy]
+      operationId: getIngredient
+      summary: One ingredient
+      description: Requires `recipes:read`; the costs, `costs:read`.
+      responses:
+        '200':
+          description: The ingredient
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ingredient' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/IngredientNotFound' }
+  /cost-settings:
+    get:
+      tags: [settings]
+      operationId: getCostSettings
+      summary: How the business costs its recipes
+      description: |
+        Requires `costs:read`. Until the business sets them: nothing indirect, a target food cost
+        of 30% and costs without VAT.
+      responses:
+        '200':
+          description: The cost settings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostSettings' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [settings]
+      operationId: replaceCostSettings
+      summary: Replace the cost settings whole
+      description: Requires `settings:edit` (ADMIN).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CostSettingsReplace' }
+            example:
+              costPerMinute: '0.08'
+              contingencyPercent: '5'
+              targetFoodCostPercent: '30'
+              costBasis: WITHOUT_VAT
+              indirectCosts:
+                - { name: Envase al vacío, kind: PER_PORTION, value: '0.35' }
+                - { name: Merma, kind: PERCENT, value: '3' }
+      responses:
+        '200':
+          description: The cost settings as stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostSettings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /meal-times:
+    get:
+      tags: [settings]
+      operationId: listMealTimes
+      summary: The "aplica para" of the business, by position
+      description: Requires `recipes:read`.
+      parameters:
+        - name: includeInactive
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: The meal times
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MealTimeList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [settings]
+      operationId: createMealTime
+      summary: Add a meal time
+      description: Requires `settings:edit` (ADMIN). It starts active.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MealTimeCreate' }
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MealTime' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/MealTimeAlreadyExists' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /meal-times/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [settings]
+      operationId: updateMealTime
+      summary: Rename, move or (in)activate a meal time
+      description: Requires `settings:edit` (ADMIN). Only the fields sent change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MealTimeChanges' }
+      responses:
+        '200':
+          description: The meal time as stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MealTime' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/MealTimeNotFound' }
+        '409': { $ref: '#/components/responses/MealTimeAlreadyExists' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /recipes:
+    get:
+      tags: [recipes]
+      operationId: listRecipes
+      summary: Recipes by name, paginated
+      description: Requires `recipes:read` (every role).
+      parameters:
+        - { name: text, in: query, description: 'Part of the name, ignoring case and accents.', schema: { type: string } }
+        - { name: mode, in: query, schema: { $ref: '#/components/schemas/RecipeMode' } }
+        - { name: mealTimeId, in: query, schema: { type: string, format: uuid } }
+        - { name: active, in: query, schema: { type: boolean } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of recipes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipePage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [recipes]
+      operationId: createRecipe
+      summary: A new recipe with its first version
+      description: |
+        Requires `recipes:edit` (ADMIN). The author is the user of the token. A BATCH recipe makes a
+        PREPARED item of inventory (`producedItemId`), and its yield is in the dimension of that
+        item. Each line uses an item or another recipe, in a unit of its dimension; a recipe cannot
+        contain itself, and an ingredient does not repeat.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipeCreate' }
+            example:
+              name: Ragú de res
+              mode: BATCH
+              producedItemId: 3f6c2a1e-8b0d-4c5e-9a7f-1d2e3c4b5a69
+              mealTimeIds: [7a1f0b3e-5d43-4f3a-9a51-0c6f2b1e0002]
+              formula:
+                yield: { quantity: '2.5', unit: kg }
+                portionSize: { quantity: '150', unit: g }
+                minutes: 90
+                lines:
+                  - { itemId: 0b7e3c1e-5a0d-4c47-9a39-1f3a3c5d7e21, quantity: '1.2', unit: kg }
+                  - { itemId: 5c2d8e4f-1a3b-4c6d-8e9f-0a1b2c3d4e5f, quantity: '400', unit: g }
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/RecipeAlreadyExists' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /recipes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [recipes]
+      operationId: getRecipe
+      summary: A recipe with its current version, or with the one asked for
+      description: Requires `recipes:read`. Without costs.
+      parameters:
+        - { name: version, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: The recipe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/RecipeNotFound' }
+    patch:
+      tags: [recipes]
+      operationId: updateRecipe
+      summary: Rename, change its meal times or (in)activate it, without a new version
+      description: Requires `recipes:edit` (ADMIN). Only the fields sent change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipeChanges' }
+      responses:
+        '200':
+          description: The recipe as stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/RecipeNotFound' }
+        '409': { $ref: '#/components/responses/RecipeAlreadyExists' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /recipes/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [recipes]
+      operationId: listRecipeVersions
+      summary: The versions of a recipe, newest first
+      description: Requires `recipes:read`.
+      responses:
+        '200':
+          description: The versions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RecipeVersionSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/RecipeNotFound' }
+    post:
+      tags: [recipes]
+      operationId: createRecipeVersion
+      summary: A new version of the formula; the older ones stay as they were
+      description: Requires `recipes:edit` (ADMIN).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipeFormula' }
+      responses:
+        '201':
+          description: The recipe with its new version
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recipe' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/RecipeNotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /recipes/{id}/cost:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [recipes]
+      operationId: getRecipeCost
+      summary: The cost of a version of a recipe, worked out now
+      description: |
+        Requires `costs:read` (ADMIN, CAJERO). From the copy of inventory and the cost settings:
+        never stored, so never old. A line of an item costs quantity × (average cost ÷ its yield); a
+        sub-recipe, what inventory says its batches cost (BATCH already produced) or its
+        ingredients and minutes ÷ its yield. `complete` is false when an item has no cost yet.
+      parameters:
+        - { name: version, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: The cost
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeCost' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/RecipeNotFound' }
+  /batches:
+    get:
+      tags: [batches]
+      operationId: listBatches
+      summary: Batches, newest first
+      description: Requires `recipes:read`. The unit cost only with `costs:read`.
+      parameters:
+        - { name: recipeId, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/BatchStatus' } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of batches
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BatchPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [batches]
+      operationId: registerBatch
+      summary: Register a batch; inventory produces it later
+      description: |
+        Requires `batches:register` (ADMIN). The recipe must be BATCH and active; the batch uses its
+        current version. The quantity is in a unit of the dimension the recipe yields. What it takes
+        is each line × (quantity ÷ yield): a TO_ORDER sub-recipe is opened into its lines, a BATCH
+        sub-recipe is taken as its produced item; 3 decimals rounded up. If the produced item tracks
+        lots, `expiryDate` is required (and `lotCode` optional); otherwise neither is allowed.
+        Answers 201 with the batch PENDING.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchCreate' }
+            example:
+              recipeId: 3f6c2a1e-8b0d-4c5e-9a7f-1d2e3c4b5a69
+              quantity: { quantity: '5', unit: kg }
+              expiryDate: '2026-12-20'
+      responses:
+        '201':
+          description: Registered, waiting for inventory
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Batch' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /batches/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [batches]
+      operationId: getBatch
+      summary: A batch, with what it takes and what inventory answered
+      description: Requires `recipes:read`. The unit cost only with `costs:read`.
+      responses:
+        '200':
+          description: The batch
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Batch' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No batch with that id (code `BATCH_NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /alerts:
+    get:
+      tags: [alerts]
+      operationId: listAlerts
+      summary: The alerts of the bell, from the most urgent
+      description: |
+        Requires `recipes:read`. Batches rejected by inventory in the last 7 days (DANGER) and
+        batches still waiting for inventory after 10 minutes (WARNING). Only alerts with something
+        to look at are listed; title and detail are in Spanish, ready to show.
+      responses:
+        '200':
+          description: The alerts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlertList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  headers:
+    Location:
+      description: Absolute URL of the new resource, with the public prefix
+      schema:
+        type: string
+        format: uri
+  parameters:
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      description: The id of the item in erre-inventario.
+      schema:
+        type: string
+        format: uuid
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      description: Zero-based page number.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    BadRequest:
+      description: Invalid input (code `VALIDATION_FAILED`); `errors` lists each field
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Datos no válidos
+            status: 400
+            detail: Revisa los campos marcados.
+            instance: /api/v1/recetas/cost-settings
+            code: VALIDATION_FAILED
+            errors:
+              - field: costPerMinute
+                message: Es obligatorio.
+    Unauthorized:
+      description: Missing or invalid token
+    Forbidden:
+      description: |
+        The token lacks the required permission. A `POST` without any token also returns 403,
+        because CSRF protection runs before authentication for requests without a bearer token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    IngredientNotFound:
+      description: Recipes has no copy of that item (code `INGREDIENT_NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    MealTimeNotFound:
+      description: No meal time with that id (code `MEAL_TIME_NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    MealTimeAlreadyExists:
+      description: Another meal time has that name, ignoring case (code `MEAL_TIME_ALREADY_EXISTS`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    RecipeNotFound:
+      description: No recipe with that id (code `RECIPE_NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RecipeAlreadyExists:
+      description: Another recipe has that name, ignoring case (code `RECIPE_ALREADY_EXISTS`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    UnsupportedMediaType:
+      description: The body is not JSON (code `UNSUPPORTED_MEDIA_TYPE`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    BatchStatus:
+      type: string
+      enum: [PENDING, APPLIED, REJECTED]
+    BatchCreate:
+      type: object
+      additionalProperties: false
+      required: [recipeId, quantity]
+      properties:
+        recipeId: { type: string, format: uuid }
+        quantity: { $ref: '#/components/schemas/QuantityInUnit' }
+        lotCode: { type: string, minLength: 1, maxLength: 40 }
+        expiryDate: { type: string, format: date }
+        note: { type: string, minLength: 1, maxLength: 200 }
+    Batch:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - recipeId
+        - recipeVersion
+        - recipeName
+        - producedItemId
+        - quantity
+        - lotCode
+        - expiryDate
+        - note
+        - status
+        - consumptions
+        - answer
+        - createdBy
+        - createdAt
+      properties:
+        id: { type: string, format: uuid }
+        recipeId: { type: string, format: uuid }
+        recipeVersion: { type: integer, minimum: 1 }
+        recipeName: { type: string }
+        producedItemId: { type: string, format: uuid }
+        quantity: { $ref: '#/components/schemas/BaseQuantity' }
+        lotCode: { type: [string, 'null'] }
+        expiryDate: { type: [string, 'null'], format: date }
+        note: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/BatchStatus' }
+        consumptions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, quantity]
+            properties:
+              itemId: { type: string, format: uuid }
+              quantity: { $ref: '#/components/schemas/BaseQuantity' }
+        answer:
+          description: What inventory answered; null while PENDING.
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required: [productionId, productionNumber, unitCost, unitCostWithVat, rejectionCode, rejectionDetail, answeredAt]
+              properties:
+                productionId: { type: [string, 'null'], format: uuid }
+                productionNumber: { type: [integer, 'null'] }
+                unitCost:
+                  type: [string, 'null']
+                  pattern: '^\d{1,13}(\.\d{1,8})?$'
+                  description: Per base unit; null when REJECTED or without `costs:read`
+                unitCostWithVat:
+                  type: [string, 'null']
+                  pattern: '^\d{1,13}(\.\d{1,8})?$'
+                rejectionCode: { type: [string, 'null'], enum: [INSUFFICIENT_STOCK, INVALID_BATCH, null] }
+                rejectionDetail: { type: [string, 'null'] }
+                answeredAt: { type: string, format: date-time }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    BatchPage:
+      type: object
+      additionalProperties: false
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Batch' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    Alert:
+      type: object
+      additionalProperties: false
+      required: [kind, severity, count, title, detail]
+      properties:
+        kind:
+          type: string
+          enum: [BATCH_REJECTED, BATCH_PENDING]
+        severity:
+          type: string
+          enum: [DANGER, WARNING]
+        count: { type: integer, minimum: 1 }
+        title: { type: string, examples: ['Tanda rechazada'] }
+        detail: { type: string }
+    AlertList:
+      type: array
+      items: { $ref: '#/components/schemas/Alert' }
+    RecipeMode:
+      type: string
+      enum: [BATCH, TO_ORDER]
+      description: BATCH (tanda) is produced ahead and has stock; TO_ORDER (al momento) is made when served.
+    QuantityInUnit:
+      type: object
+      additionalProperties: false
+      required: [quantity, unit]
+      properties:
+        quantity: { $ref: '#/components/schemas/Amount' }
+        unit: { type: string, description: 'A unit code (g, kg, ml, l, unit...)' }
+    RecipeLineInput:
+      type: object
+      additionalProperties: false
+      required: [quantity, unit]
+      description: An item or a recipe (one of them), and how much of it.
+      properties:
+        itemId: { type: string, format: uuid }
+        recipeId: { type: string, format: uuid }
+        quantity: { $ref: '#/components/schemas/Amount' }
+        unit: { type: string }
+    RecipeFormula:
+      type: object
+      additionalProperties: false
+      required: [yield, portionSize, minutes, lines]
+      properties:
+        yield: { $ref: '#/components/schemas/QuantityInUnit' }
+        portionSize: { $ref: '#/components/schemas/QuantityInUnit' }
+        minutes: { type: integer, minimum: 0, maximum: 10000 }
+        note: { type: string, minLength: 1, maxLength: 2000 }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/RecipeLineInput' }
+    RecipeCreate:
+      type: object
+      additionalProperties: false
+      required: [name, mode, formula]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        mode: { $ref: '#/components/schemas/RecipeMode' }
+        producedItemId: { type: string, format: uuid, description: Required for BATCH, not allowed for TO_ORDER }
+        mealTimeIds: { type: array, maxItems: 10, uniqueItems: true, items: { type: string, format: uuid } }
+        formula: { $ref: '#/components/schemas/RecipeFormula' }
+    RecipeChanges:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        mealTimeIds: { type: array, maxItems: 10, uniqueItems: true, items: { type: string, format: uuid } }
+        active: { type: boolean }
+    BaseQuantity:
+      type: object
+      additionalProperties: false
+      required: [quantity, unit]
+      properties:
+        quantity: { $ref: '#/components/schemas/Amount' }
+        unit: { type: string, description: 'The base unit: g, ml or unit' }
+    RecipeSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, mode, producedItemId, mealTimeIds, author, active, currentVersion]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        mode: { $ref: '#/components/schemas/RecipeMode' }
+        producedItemId: { type: [string, 'null'], format: uuid }
+        mealTimeIds: { type: array, items: { type: string, format: uuid } }
+        author: { type: string }
+        active: { type: boolean }
+        currentVersion: { type: integer, minimum: 1 }
+    RecipePage:
+      type: object
+      additionalProperties: false
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/RecipeSummary' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    RecipeLine:
+      type: object
+      additionalProperties: false
+      required: [itemId, recipeId, name, quantity]
+      properties:
+        itemId: { type: [string, 'null'], format: uuid }
+        recipeId: { type: [string, 'null'], format: uuid }
+        name: { type: string }
+        quantity: { $ref: '#/components/schemas/BaseQuantity' }
+    Recipe:
+      type: object
+      additionalProperties: false
+      required: [id, name, mode, producedItemId, mealTimeIds, author, active, currentVersion, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        mode: { $ref: '#/components/schemas/RecipeMode' }
+        producedItemId: { type: [string, 'null'], format: uuid }
+        mealTimeIds: { type: array, items: { type: string, format: uuid } }
+        author: { type: string }
+        active: { type: boolean }
+        currentVersion: { type: integer, minimum: 1 }
+        version:
+          type: object
+          additionalProperties: false
+          required: [number, validFrom, createdBy, yield, portionSize, portions, minutes, note, lines]
+          properties:
+            number: { type: integer, minimum: 1 }
+            validFrom: { type: string, format: date-time }
+            createdBy: { type: string }
+            yield: { $ref: '#/components/schemas/BaseQuantity' }
+            portionSize: { $ref: '#/components/schemas/BaseQuantity' }
+            portions: { $ref: '#/components/schemas/Amount' }
+            minutes: { type: integer }
+            note: { type: [string, 'null'] }
+            lines:
+              type: array
+              items: { $ref: '#/components/schemas/RecipeLine' }
+    RecipeVersionSummary:
+      type: object
+      additionalProperties: false
+      required: [number, validFrom, createdBy, portions]
+      properties:
+        number: { type: integer, minimum: 1 }
+        validFrom: { type: string, format: date-time }
+        createdBy: { type: string }
+        portions: { $ref: '#/components/schemas/Amount' }
+    RecipeCost:
+      type: object
+      additionalProperties: false
+      required:
+        - recipeId
+        - version
+        - basis
+        - complete
+        - lines
+        - ingredients
+        - labor
+        - indirect
+        - contingency
+        - total
+        - portions
+        - costPerPortion
+        - targetFoodCostPercent
+        - minimumPrice
+      properties:
+        recipeId: { type: string, format: uuid }
+        version: { type: integer }
+        basis: { type: string, enum: [WITHOUT_VAT, WITH_VAT] }
+        complete: { type: boolean, description: False when an item has no cost yet (its line counts as 0) }
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [itemId, recipeId, name, quantity, source, costPerUnit, cost]
+            properties:
+              itemId: { type: [string, 'null'], format: uuid }
+              recipeId: { type: [string, 'null'], format: uuid }
+              name: { type: string }
+              quantity: { $ref: '#/components/schemas/BaseQuantity' }
+              source: { type: string, enum: [INVENTORY, RECIPE, MISSING] }
+              costPerUnit:
+                type: [string, 'null']
+                pattern: '^\d{1,13}(\.\d{1,8})?$'
+                description: Per base unit, up to 8 decimals; null when MISSING
+              cost: { $ref: '#/components/schemas/Amount' }
+        ingredients: { $ref: '#/components/schemas/Amount' }
+        labor: { $ref: '#/components/schemas/Amount' }
+        indirect:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, kind, value, amount]
+            properties:
+              name: { type: string }
+              kind: { type: string, enum: [PER_PORTION, PERCENT] }
+              value: { $ref: '#/components/schemas/Amount' }
+              amount: { $ref: '#/components/schemas/Amount' }
+        contingency: { $ref: '#/components/schemas/Amount' }
+        total: { $ref: '#/components/schemas/Amount' }
+        portions: { $ref: '#/components/schemas/Amount' }
+        costPerPortion: { $ref: '#/components/schemas/Amount' }
+        targetFoodCostPercent: { $ref: '#/components/schemas/Amount' }
+        minimumPrice: { $ref: '#/components/schemas/Amount', description: The least it may sell for, up to the cent }
+    Amount:
+      type: string
+      pattern: '^\d{1,13}(\.\d{1,6})?$'
+      description: A decimal of 0 or more as text, without trailing zeros in responses.
+    NullableAmount:
+      type: [string, 'null']
+      pattern: '^\d{1,13}(\.\d{1,6})?$'
+    Percent:
+      type: string
+      pattern: '^(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)$'
+    Dimension:
+      type: string
+      enum: [MASS, VOLUME, COUNT]
+    Unit:
+      type: object
+      additionalProperties: false
+      required: [code, name, dimension, baseFactor, standard, active]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        dimension: { $ref: '#/components/schemas/Dimension' }
+        baseFactor:
+          $ref: '#/components/schemas/Amount'
+        standard: { type: boolean }
+        active: { type: boolean }
+    UnitList:
+      type: array
+      items: { $ref: '#/components/schemas/Unit' }
+    Ingredient:
+      type: object
+      additionalProperties: false
+      required: [itemId, name, kind, stockUnit, dimension, yieldPercent, tracksLots, active, cost]
+      properties:
+        itemId: { type: string, format: uuid, description: The id of the item in erre-inventario }
+        name: { type: string, maxLength: 80 }
+        kind: { type: string, enum: [PURCHASED, PREPARED] }
+        categoryId: { type: [string, 'null'], format: uuid }
+        stockUnit: { type: string, description: 'Code of its base unit: g, ml, unit' }
+        dimension: { $ref: '#/components/schemas/Dimension' }
+        gramsPerUnit: { $ref: '#/components/schemas/NullableAmount' }
+        yieldPercent: { $ref: '#/components/schemas/Amount' }
+        portionSize: { $ref: '#/components/schemas/NullableAmount' }
+        tracksLots: { type: boolean }
+        active: { type: boolean }
+        cost:
+          description: Null without `costs:read`, or while inventory has not sent the costs.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/IngredientCost'
+    IngredientCost:
+      type: object
+      additionalProperties: false
+      required: [averageCost, averageCostWithVat, lastCost, lastCostWithVat]
+      description: Per base unit (per g, ml or unit).
+      properties:
+        averageCost: { $ref: '#/components/schemas/Amount' }
+        averageCostWithVat: { $ref: '#/components/schemas/Amount' }
+        lastCost: { $ref: '#/components/schemas/NullableAmount' }
+        lastCostWithVat: { $ref: '#/components/schemas/NullableAmount' }
+    IngredientPage:
+      type: object
+      additionalProperties: false
+      required: [content, page]
+      description: Same shape as Spring Data's `PagedModel`.
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Ingredient' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    IndirectCost:
+      type: object
+      additionalProperties: false
+      required: [name, kind, value]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        kind:
+          type: string
+          enum: [PER_PORTION, PERCENT]
+          description: An amount per portion (the container), or a percent of the ingredients (waste).
+        value:
+          $ref: '#/components/schemas/Amount'
+    CostSettings:
+      type: object
+      additionalProperties: false
+      required:
+        - costPerMinute
+        - contingencyPercent
+        - targetFoodCostPercent
+        - costBasis
+        - indirectCosts
+        - updatedBy
+        - updatedAt
+      properties:
+        costPerMinute: { $ref: '#/components/schemas/Amount' }
+        contingencyPercent: { $ref: '#/components/schemas/Percent' }
+        targetFoodCostPercent: { $ref: '#/components/schemas/Percent' }
+        costBasis: { type: string, enum: [WITHOUT_VAT, WITH_VAT] }
+        indirectCosts:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/IndirectCost' }
+        updatedBy:
+          type: [string, 'null']
+          description: Null until the business changes them for the first time.
+        updatedAt: { type: [string, 'null'], format: date-time }
+    CostSettingsReplace:
+      type: object
+      additionalProperties: false
+      required: [costPerMinute, contingencyPercent, targetFoodCostPercent, costBasis, indirectCosts]
+      properties:
+        costPerMinute: { $ref: '#/components/schemas/Amount' }
+        contingencyPercent: { $ref: '#/components/schemas/Percent' }
+        targetFoodCostPercent:
+          allOf: [{ $ref: '#/components/schemas/Percent' }]
+          description: More than 0.
+        costBasis: { type: string, enum: [WITHOUT_VAT, WITH_VAT] }
+        indirectCosts:
+          type: array
+          maxItems: 20
+          description: Names do not repeat (ignoring case); a PERCENT goes up to 100.
+          items: { $ref: '#/components/schemas/IndirectCost' }
+    MealTime:
+      type: object
+      additionalProperties: false
+      required: [id, name, position, active]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 40 }
+        position: { type: integer, minimum: 0, description: Lower first }
+        active: { type: boolean }
+    MealTimeList:
+      type: array
+      items: { $ref: '#/components/schemas/MealTime' }
+    MealTimeCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 40 }
+        position: { type: integer, minimum: 0, description: Without it, it goes last }
+    MealTimeChanges:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 40 }
+        position: { type: integer, minimum: 0 }
+        active: { type: boolean }
+    PageMetadata:
+      type: object
+      additionalProperties: false
+      required: [size, number, totalElements, totalPages]
+      properties:
+        size:
+          type: integer
+        number:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+    Problem:
+      type: object
+      description: Problem Details (RFC 9457) with a stable `code` and optional field errors.
+      required: [title, status]
+      properties:
+        type:
+          type: string
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          enum:
+            - VALIDATION_FAILED
+            - INGREDIENT_NOT_FOUND
+            - MEAL_TIME_NOT_FOUND
+            - MEAL_TIME_ALREADY_EXISTS
+            - RECIPE_NOT_FOUND
+            - RECIPE_ALREADY_EXISTS
+            - BATCH_NOT_FOUND
+            - FORBIDDEN
+            - UNSUPPORTED_MEDIA_TYPE
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string

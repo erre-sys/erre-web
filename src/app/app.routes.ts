@@ -14,6 +14,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
       {
+        path: 'recetas',
+        title: 'Recetas',
+        loadComponent: () => import('./features/recipes/recipes-page').then((m) => m.RecipesPage),
+      },
+      {
+        path: 'recetas/nueva',
+        title: 'Nueva receta',
+        loadComponent: () => import('./features/recipes/recipe-editor').then((m) => m.RecipeEditor),
+      },
+      {
+        path: 'recetas/:id',
+        title: 'Receta',
+        loadComponent: () => import('./features/recipes/recipe-editor').then((m) => m.RecipeEditor),
+      },
+      {
         path: 'inventario/unidades',
         title: 'Unidades de medida',
         loadComponent: () =>

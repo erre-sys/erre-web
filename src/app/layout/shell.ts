@@ -73,6 +73,11 @@ export class Shell {
       ],
     },
     {
+      label: 'Recetas',
+      icon: 'book',
+      children: [{ label: 'Recetas', icon: 'file-text', link: '/recetas' }],
+    },
+    {
       label: 'Ajustes',
       icon: 'setting',
       children: [{ label: 'Marca', icon: 'bg-colors', link: '/ajustes/marca', roles: ['ADMIN'] }],

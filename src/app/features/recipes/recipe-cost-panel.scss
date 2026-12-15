@@ -1,0 +1,68 @@
+:host {
+  display: block;
+  padding: 1.25rem;
+  background: #fff;
+  border-radius: 8px;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.note {
+  margin-bottom: 0.75rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  margin: 0 0 1rem;
+
+  dd {
+    margin: 0;
+    text-align: right;
+  }
+}
+
+.big {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.lines {
+  width: 100%;
+  margin-bottom: 1rem;
+  border-collapse: collapse;
+
+  caption {
+    text-align: left;
+    font-weight: 600;
+    padding-bottom: 0.25rem;
+  }
+
+  th,
+  td {
+    padding: 0.25rem 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-weight: normal;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  td {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.hint {
+  display: block;
+  color: rgb(0 0 0 / 45%);
+  font-size: 0.85em;
+}

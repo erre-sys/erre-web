@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
-import { applyServerErrors, controlError } from './server-errors';
+import { applyServerErrors, controlError, controlMessage } from './server-errors';
 
 function validationProblem(errors: { field: string; message: string }[]) {
   return new HttpErrorResponse({
@@ -53,5 +53,18 @@ describe('server errors', () => {
     form.controls.name.setErrors({ required: true });
 
     expect(controlError(form, 'name', { required: 'Es obligatorio.' })).toBe('Es obligatorio.');
+  });
+
+  it('says nothing under a control until the user touches it', () => {
+    const control = new FormControl('', {
+      validators: (c) => (c.value ? null : { required: true }),
+    });
+    const messages = { required: 'Es obligatorio.' };
+
+    expect(controlMessage(control, messages)).toBe('');
+    control.markAsTouched();
+    expect(controlMessage(control, messages)).toBe('Es obligatorio.');
+    control.setErrors({ server: 'Ya existe.' });
+    expect(controlMessage(control, messages)).toBe('Ya existe.');
   });
 });

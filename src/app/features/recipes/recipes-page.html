@@ -1,0 +1,94 @@
+<div class="page-header">
+  <div>
+    <h1>Recetas</h1>
+    <p class="subtitle">
+      Cada preparación con sus ingredientes, lo que rinde y su porción. El costo sale siempre de los
+      costos de inventario, y cada cambio de la fórmula queda como una versión nueva.
+    </p>
+  </div>
+  @if (canEdit()) {
+    <a nz-button nzType="primary" routerLink="/recetas/nueva" aria-label="Nueva receta">
+      <nz-icon nzType="plus" />
+      <span class="new-label">Nueva</span>
+    </a>
+  }
+</div>
+
+<div class="toolbar">
+  <nz-input-wrapper class="search">
+    <nz-icon nzInputPrefix nzType="search" />
+    <input
+      nz-input
+      placeholder="Buscar por nombre"
+      aria-label="Buscar por nombre"
+      [(ngModel)]="text"
+      (ngModelChange)="list.search($event)"
+    />
+  </nz-input-wrapper>
+  <nz-select
+    class="filter"
+    nzPlaceHolder="Cómo se prepara"
+    nzAllowClear
+    aria-label="Cómo se prepara"
+    [(ngModel)]="mode"
+    (ngModelChange)="list.filter({ mode: $event ?? undefined })"
+  >
+    @for (item of modes; track item) {
+      <nz-option [nzValue]="item" [nzLabel]="modeLabels[item]" />
+    }
+  </nz-select>
+  <nz-select
+    class="filter"
+    nzPlaceHolder="Aplica para"
+    nzAllowClear
+    aria-label="Aplica para"
+    [(ngModel)]="mealTime"
+    (ngModelChange)="list.filter({ mealTimeId: $event ?? undefined })"
+  >
+    @for (item of mealTimes(); track item.id) {
+      <nz-option [nzValue]="item.id" [nzLabel]="item.name" />
+    }
+  </nz-select>
+  <nz-select
+    class="filter"
+    nzPlaceHolder="Estado"
+    nzAllowClear
+    aria-label="Estado"
+    [(ngModel)]="active"
+    (ngModelChange)="list.filter({ active: $event ?? undefined })"
+  >
+    <nz-option [nzValue]="true" nzLabel="Activas" />
+    <nz-option [nzValue]="false" nzLabel="Inactivas" />
+  </nz-select>
+  <button nz-button nz-tooltip nzTooltipTitle="Recargar" (click)="list.reload()">
+    <nz-icon nzType="reload" />
+  </button>
+</div>
+
+<erre-data-table
+  [list]="list"
+  [columns]="columns()"
+  [trackBy]="id"
+  [inactive]="inactive"
+  totalLabel="recetas"
+  noResult="No hay recetas con esos filtros"
+>
+  <ng-template erreCell="name" let-recipe>
+    <a [routerLink]="['/recetas', recipe.id]">{{ recipe.name }}</a>
+  </ng-template>
+  <ng-template erreCell="mode" let-recipe>
+    <nz-tag [nzColor]="recipe.mode === 'BATCH' ? 'purple' : 'blue'">
+      {{ modeLabel(recipe) }}
+    </nz-tag>
+  </ng-template>
+  <ng-template erreCell="actions" let-recipe>
+    <erre-row-actions
+      [name]="recipe.name"
+      [active]="recipe.active"
+      [canEdit]="canEdit()"
+      warning="No se podrá usar en otras recetas ni producir tandas."
+      (edit)="open(recipe)"
+      (switchActive)="toggleActive(recipe)"
+    />
+  </ng-template>
+</erre-data-table>
