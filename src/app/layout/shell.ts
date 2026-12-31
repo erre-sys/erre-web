@@ -5,7 +5,6 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { AlertBell } from './alert-bell';
-import { SettingsMenu } from './settings-menu';
 import { UserMenu } from './user-menu';
 import { AuthService } from '../core/auth/auth.service';
 import { BrandService } from '../core/brand/brand.service';
@@ -23,7 +22,10 @@ interface NavItem {
   roles?: string[];
 }
 
-/** Frame of the backoffice: header with the bell and the user's menu, side menu and the screen. */
+/**
+ * Frame of the backoffice: header with the bell and the user, side menu with the screens and, at its
+ * foot, the configuration (like Outline), and the screen.
+ */
 @Component({
   selector: 'erre-shell',
   imports: [
@@ -35,7 +37,6 @@ interface NavItem {
     NzIconModule,
     NzButtonModule,
     AlertBell,
-    SettingsMenu,
     UserMenu,
   ],
   templateUrl: './shell.html',
@@ -82,6 +83,15 @@ export class Shell {
     },
   ];
 
+  /** The foot of the side menu: the settings of the business. */
+  private readonly allSettings: NavItem[] = [
+    {
+      label: 'Configuración',
+      icon: 'setting',
+      children: [{ label: 'Marca', icon: 'bg-colors', link: '/ajustes/marca', roles: ['ADMIN'] }],
+    },
+  ];
+
   /**
    * The side menu folded to its icons. It folds by itself on narrow screens (below `lg`, 992 px);
    * the button of the header folds and unfolds it.
@@ -90,6 +100,14 @@ export class Shell {
 
   /** The menu the user may see, by the roles of the token. */
   protected readonly nav = computed(() => this.visible(this.allNav));
+
+  /** The screens on top and the configuration at the foot, each a menu of its own. */
+  protected readonly sections = computed(() =>
+    [
+      { label: 'Menú principal', items: this.nav(), bottom: false },
+      { label: 'Configuración', items: this.visible(this.allSettings), bottom: true },
+    ].filter((section) => section.items.length > 0),
+  );
 
   private visible(items: NavItem[]): NavItem[] {
     const roles = this.auth.roles();
