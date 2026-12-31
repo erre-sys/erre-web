@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -11,20 +12,35 @@ import { BrandService } from '../core/brand/brand.service';
 export const BUSINESS_ROLES = ['ADMIN', 'CAJERO', 'VENDEDOR'];
 
 /**
- * The user in the header: who they are (name and business roles) and, tapping it, the exit. The
- * settings of the business are in the gear next to it ({@link SettingsMenu}).
+ * The user in the header: only an icon with their initials. Tapping it opens their profile, with
+ * their name and business roles, and the exit.
  */
 @Component({
   selector: 'erre-user-menu',
-  imports: [NzButtonModule, NzDropdownModule, NzIconModule, NzMenuModule, NzTagModule],
+  imports: [
+    NzAvatarModule,
+    NzButtonModule,
+    NzDropdownModule,
+    NzIconModule,
+    NzMenuModule,
+    NzTagModule,
+  ],
   styles: `
     .trigger {
-      display: inline-flex;
-      gap: 0.5rem;
-      align-items: center;
+      padding: 0 0.25rem;
     }
-    .name {
-      font-weight: 500;
+    .profile {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      min-width: 13rem;
+      padding: 0.75rem 1rem;
+    }
+    .profile strong {
+      display: block;
+    }
+    .roles {
+      margin-top: 0.25rem;
     }
     .exit {
       width: 100%;
@@ -36,14 +52,6 @@ export const BUSINESS_ROLES = ['ADMIN', 'CAJERO', 'VENDEDOR'];
       border: 0;
       cursor: pointer;
     }
-    /* On a phone, only the icon */
-    @media (max-width: 575px) {
-      .trigger .name,
-      .trigger nz-tag,
-      .trigger .caret {
-        display: none;
-      }
-    }
   `,
   template: `
     <button
@@ -53,22 +61,29 @@ export const BUSINESS_ROLES = ['ADMIN', 'CAJERO', 'VENDEDOR'];
       nz-dropdown
       nzTrigger="click"
       nzPlacement="bottomRight"
-      [nzDropdownMenu]="account"
-      [attr.aria-label]="'Cuenta de ' + auth.username()"
+      [nzDropdownMenu]="profile"
+      [attr.aria-label]="'Perfil de ' + auth.username()"
     >
-      <nz-icon nzType="user" />
-      <span class="name">{{ auth.username() }}</span>
-      @for (role of roles(); track role) {
-        <nz-tag [nzColor]="tagColor()">{{ role }}</nz-tag>
-      }
-      <nz-icon nzType="down" class="caret" />
+      <nz-avatar [nzText]="initials()" [style.background-color]="avatarColor()" />
     </button>
-    <nz-dropdown-menu #account="nzDropdownMenu">
+    <nz-dropdown-menu #profile="nzDropdownMenu">
+      <div class="profile">
+        <nz-avatar nzSize="large" [nzText]="initials()" [style.background-color]="avatarColor()" />
+        <div>
+          <strong>{{ auth.username() }}</strong>
+          <div class="roles">
+            @for (role of roles(); track role) {
+              <nz-tag [nzColor]="tagColor()">{{ role }}</nz-tag>
+            }
+          </div>
+        </div>
+      </div>
       <ul nz-menu>
+        <li nz-menu-divider></li>
         <li nz-menu-item nzDanger>
           <button type="button" class="exit" (click)="auth.logout()">
             <nz-icon nzType="logout" />
-            Salir
+            Cerrar sesión
           </button>
         </li>
       </ul>
@@ -83,5 +98,22 @@ export class UserMenu {
     this.auth.roles().filter((role) => BUSINESS_ROLES.includes(role)),
   );
 
+  /** "Test QA" → "TQ"; one word → its first letter. */
+  protected readonly initials = computed(() => initialsOf(this.auth.username()));
+
   protected readonly tagColor = computed(() => this.brand.brand().tertiaryColor ?? 'cyan');
+
+  /** The main color of the brand, so the icon goes with it. */
+  protected readonly avatarColor = computed(() => this.brand.brand().primaryColor);
+}
+
+/** The initials of a name, at most two: "Eduardo Romero" → "ER", "ana" → "A". */
+export function initialsOf(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join('');
 }
