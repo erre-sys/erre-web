@@ -164,69 +164,84 @@
     </nz-spin>
   </section>
 
-  <section class="card" aria-labelledby="meal-times-title">
-    <h2 id="meal-times-title">Aplica para</h2>
-    <p class="hint">
-      Los momentos del día de las recetas (y después, del menú de la web). Uno inactivo ya no se
-      ofrece, pero las recetas que lo tienen lo conservan.
-    </p>
-    @if (mealTimeError()) {
-      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="mealTimeError()" />
-    }
-    <ul class="meal-times">
-      @for (mealTime of mealTimes(); track mealTime.id; let index = $index, last = $last) {
-        <li [class.inactive]="!mealTime.active">
-          <input
-            nz-input
-            [maxlength]="mealTimeNameMax"
-            [ngModel]="mealTime.name"
-            [attr.aria-label]="'Nombre de ' + mealTime.name"
-            (blur)="rename(mealTime, $any($event.target).value)"
-            (keydown.enter)="rename(mealTime, $any($event.target).value)"
-          />
-          <button
-            nz-button
-            nzType="text"
-            nz-tooltip
-            nzTooltipTitle="Subir"
-            [disabled]="index === 0"
-            [attr.aria-label]="'Subir ' + mealTime.name"
-            (click)="move(index, -1)"
-          >
-            <nz-icon nzType="arrow-up" />
-          </button>
-          <button
-            nz-button
-            nzType="text"
-            nz-tooltip
-            nzTooltipTitle="Bajar"
-            [disabled]="last"
-            [attr.aria-label]="'Bajar ' + mealTime.name"
-            (click)="move(index, 1)"
-          >
-            <nz-icon nzType="arrow-down" />
-          </button>
-          <nz-switch
-            [ngModel]="mealTime.active"
-            [attr.aria-label]="(mealTime.active ? 'Desactivar ' : 'Activar ') + mealTime.name"
-            (ngModelChange)="toggleMealTime(mealTime)"
-          />
-        </li>
-      }
-    </ul>
-    <div class="new-meal-time">
-      <input
-        nz-input
-        placeholder="Brunch"
-        aria-label="Nuevo aplica para"
-        [maxlength]="mealTimeNameMax"
-        [formControl]="newMealTime"
-        (keydown.enter)="addMealTime()"
-      />
-      <button nz-button type="button" (click)="addMealTime()">
-        <nz-icon nzType="plus" />
-        Agregar
+  <div class="column">
+    <section class="card" aria-labelledby="copy-title">
+      <h2 id="copy-title">Ingredientes de inventario</h2>
+      <p class="hint">
+        Recetas usa una copia de las unidades, ingredientes y costos de inventario, que le llega
+        sola cada vez que cambian. La primera vez, o si algo no aparece en recetas, pide enviar todo
+        de nuevo. Repetirlo no daña nada.
+      </p>
+      <button nz-button type="button" [nzLoading]="replaying()" (click)="replay()">
+        <nz-icon nzType="reload" />
+        Enviar todo a recetas
       </button>
-    </div>
-  </section>
+    </section>
+
+    <section class="card" aria-labelledby="meal-times-title">
+      <h2 id="meal-times-title">Aplica para</h2>
+      <p class="hint">
+        Los momentos del día de las recetas (y después, del menú de la web). Uno inactivo ya no se
+        ofrece, pero las recetas que lo tienen lo conservan.
+      </p>
+      @if (mealTimeError()) {
+        <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="mealTimeError()" />
+      }
+      <ul class="meal-times">
+        @for (mealTime of mealTimes(); track mealTime.id; let index = $index, last = $last) {
+          <li [class.inactive]="!mealTime.active">
+            <input
+              nz-input
+              [maxlength]="mealTimeNameMax"
+              [ngModel]="mealTime.name"
+              [attr.aria-label]="'Nombre de ' + mealTime.name"
+              (blur)="rename(mealTime, $any($event.target).value)"
+              (keydown.enter)="rename(mealTime, $any($event.target).value)"
+            />
+            <button
+              nz-button
+              nzType="text"
+              nz-tooltip
+              nzTooltipTitle="Subir"
+              [disabled]="index === 0"
+              [attr.aria-label]="'Subir ' + mealTime.name"
+              (click)="move(index, -1)"
+            >
+              <nz-icon nzType="arrow-up" />
+            </button>
+            <button
+              nz-button
+              nzType="text"
+              nz-tooltip
+              nzTooltipTitle="Bajar"
+              [disabled]="last"
+              [attr.aria-label]="'Bajar ' + mealTime.name"
+              (click)="move(index, 1)"
+            >
+              <nz-icon nzType="arrow-down" />
+            </button>
+            <nz-switch
+              [ngModel]="mealTime.active"
+              [attr.aria-label]="(mealTime.active ? 'Desactivar ' : 'Activar ') + mealTime.name"
+              (ngModelChange)="toggleMealTime(mealTime)"
+            />
+          </li>
+        }
+      </ul>
+      <div class="new-meal-time">
+        <input
+          nz-input
+          placeholder="Brunch"
+          aria-label="Nuevo aplica para"
+          [maxlength]="mealTimeNameMax"
+          [formControl]="newMealTime"
+          (keydown.enter)="addMealTime()"
+        />
+        <button nz-button type="button" (click)="addMealTime()">
+          <nz-icon nzType="plus" />
+          Agregar
+        </button>
+      </div>
+    </section>
+  </div>
 </div>

@@ -9,6 +9,11 @@
   }
 }
 
+.column {
+  display: grid;
+  gap: 1.5rem;
+}
+
 .card {
   padding: 1.5rem;
   background: #fff;

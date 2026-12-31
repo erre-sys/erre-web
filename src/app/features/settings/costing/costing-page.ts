@@ -19,6 +19,7 @@ import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import { CostSettings, MealTime } from '../../../api/generated/recipes';
+import { EventReplaysApi } from '../../../api/inventory/event-replays-api';
 import { problemCode, problemMessage } from '../../../api/problem';
 import { RecipeLookupsApi } from '../../../api/recipes/recipe-lookups-api';
 import { RecipeSettingsApi } from '../../../api/recipes/recipe-settings-api';
@@ -71,6 +72,7 @@ export const MEAL_TIME_NAME_MAX = 40;
 export class CostingPage {
   private readonly settingsApi = inject(RecipeSettingsApi);
   private readonly lookups = inject(RecipeLookupsApi);
+  private readonly replays = inject(EventReplaysApi);
   private readonly messages = inject(NzMessageService);
   private readonly dates = inject(DatePipe);
   private readonly fb = inject(FormBuilder);
@@ -86,6 +88,7 @@ export class CostingPage {
   protected readonly error = signal('');
   protected readonly lastChange = signal('');
 
+  protected readonly replaying = signal(false);
   protected readonly mealTimes = signal<MealTime[]>([]);
   protected readonly mealTimeError = signal('');
   protected readonly newMealTime = this.fb.nonNullable.control('', [
@@ -174,6 +177,28 @@ export class CostingPage {
         ? `Último cambio: ${settings.updatedBy}, ${this.dates.transform(settings.updatedAt, 'dd/MM/yyyy HH:mm')}.`
         : 'Todavía con los valores de inicio: sin mano de obra, sin contingencia y objetivo de 30 %.',
     );
+  }
+
+  // --- Copy of inventory ---------------------------------------------------------------------
+
+  /**
+   * Recipes keeps a copy of the units, ingredients and costs of inventory, which arrives by events.
+   * This asks inventory to send everything again: the first time, or if something did not arrive.
+   */
+  protected replay(): void {
+    this.replaying.set(true);
+    this.replays.replay().subscribe({
+      next: (sent) => {
+        this.replaying.set(false);
+        this.messages.success(
+          `Inventario envió ${sent.units} unidades, ${sent.items} ingredientes y ${sent.costs} costos. Llegan a recetas en unos segundos.`,
+        );
+      },
+      error: (error: unknown) => {
+        this.replaying.set(false);
+        this.messages.error(problemMessage(error));
+      },
+    });
   }
 
   // --- "Aplica para" -------------------------------------------------------------------------
