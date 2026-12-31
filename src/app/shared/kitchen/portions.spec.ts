@@ -1,4 +1,4 @@
-import { portionsOf } from './production-form';
+import { portionsOf } from './portions';
 
 describe('portions of a production', () => {
   it('counts the whole portions and what is left', () => {

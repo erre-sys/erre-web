@@ -9,8 +9,11 @@ import { RecipesApi } from '../../api/recipes/recipes-api';
 import { dimensionOfBase } from './labels';
 import { Part } from './recipe-form';
 
-/** What can be picked: any ingredient, a preparation of inventory, or a recipe. */
-export type PartKind = 'item' | 'prepared' | 'recipe';
+/**
+ * What can be picked: any ingredient, a preparation of inventory, any recipe, or a recipe made in
+ * batches (the only ones that are produced).
+ */
+export type PartKind = 'item' | 'prepared' | 'recipe' | 'batch-recipe';
 
 /** A result of the search; a recipe comes without its dimension until it is picked. */
 type Choice = Omit<Part, 'dimension'> & Partial<Pick<Part, 'dimension'>>;
@@ -65,7 +68,9 @@ export class PartPicker {
   private readonly texts = new Subject<string>();
 
   protected readonly placeholder = computed(() =>
-    this.kind() === 'recipe' ? 'Busca una receta' : 'Busca un ingrediente',
+    this.kind() === 'recipe' || this.kind() === 'batch-recipe'
+      ? 'Busca una receta'
+      : 'Busca un ingrediente',
   );
 
   /** The results, always with the value chosen, so its name shows. */
@@ -118,8 +123,14 @@ export class PartPicker {
   private find(text: string): Observable<Choice[]> {
     switch (this.kind()) {
       case 'recipe':
+      case 'batch-recipe':
         return this.recipes
-          .list({ text, active: true, size: CHOICES })
+          .list({
+            text,
+            active: true,
+            size: CHOICES,
+            ...(this.kind() === 'batch-recipe' ? { mode: 'BATCH' as const } : {}),
+          })
           .pipe(map((page) => page.content.map(({ id, name }) => ({ id, name }))));
       case 'prepared':
         return this.lookups.ingredients(text, 'PREPARED').pipe(map(toParts));

@@ -37,6 +37,9 @@ import {
   UploadOutline,
   BookOutline,
   FileTextOutline,
+  ArrowUpOutline,
+  ArrowDownOutline,
+  FireOutline,
 } from '@ant-design/icons-angular/icons';
 
 /**
@@ -82,4 +85,7 @@ export const ICONS = [
   UploadOutline,
   BookOutline,
   FileTextOutline,
+  ArrowUpOutline,
+  ArrowDownOutline,
+  FireOutline,
 ];

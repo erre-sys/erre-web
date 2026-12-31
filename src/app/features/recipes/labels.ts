@@ -1,4 +1,4 @@
-import { Dimension, RecipeCost, RecipeMode } from '../../api/generated/recipes';
+import { BatchStatus, Dimension, RecipeCost, RecipeMode } from '../../api/generated/recipes';
 
 /** Spanish names of how a recipe is made. */
 export const MODE_LABELS: Record<RecipeMode, string> = {
@@ -30,3 +30,18 @@ export function dimensionOfBase(unit: string): Dimension | null {
   const found = (Object.keys(BASE_UNIT) as Dimension[]).find((key) => BASE_UNIT[key] === unit);
   return found ?? null;
 }
+
+/** Spanish names of where a batch is. */
+export const BATCH_STATUS_LABELS: Record<BatchStatus, string> = {
+  PENDING: 'Esperando a inventario',
+  APPLIED: 'Producida',
+  REJECTED: 'Rechazada',
+};
+
+export const BATCH_STATUS_COLORS: Record<BatchStatus, string> = {
+  PENDING: 'gold',
+  APPLIED: 'green',
+  REJECTED: 'red',
+};
+
+export const BATCH_STATUSES = Object.keys(BATCH_STATUS_LABELS) as BatchStatus[];

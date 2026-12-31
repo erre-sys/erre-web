@@ -5,9 +5,25 @@ import { NzBadgeModule } from 'ng-zorro-antd/badge';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzPopoverModule } from 'ng-zorro-antd/popover';
-import { catchError, filter, interval, merge, of, startWith, switchMap } from 'rxjs';
-import { Alert } from '../api/generated/inventory';
+import {
+  Observable,
+  catchError,
+  filter,
+  forkJoin,
+  interval,
+  map,
+  merge,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
+import { Alert as InventoryAlert } from '../api/generated/inventory';
+import { Alert as RecipesAlert } from '../api/generated/recipes';
 import { LotsApi } from '../api/inventory/lots-api';
+import { BatchesApi } from '../api/recipes/batches-api';
+
+/** An alert of inventory or of recipes: both services answer the same shape. */
+type Alert = InventoryAlert | RecipesAlert;
 
 /** Where each alert takes, to look at what it is about. */
 const TARGETS: Record<Alert['kind'], { path: string; query?: Record<string, string> }> = {
@@ -16,14 +32,19 @@ const TARGETS: Record<Alert['kind'], { path: string; query?: Record<string, stri
   LOW_STOCK: { path: '/inventario/existencias', query: { bajo: '1' } },
   PURCHASE_OVERDUE: { path: '/inventario/compras', query: { pago: 'vencidas' } },
   PURCHASE_DUE: { path: '/inventario/compras', query: { pago: 'por-pagar' } },
+  BATCH_REJECTED: { path: '/recetas/tandas', query: { estado: 'REJECTED' } },
+  BATCH_PENDING: { path: '/recetas/tandas', query: { estado: 'PENDING' } },
 };
+
+const SEVERITY_ORDER: Record<Alert['severity'], number> = { DANGER: 0, WARNING: 1 };
 
 /** Every how long the bell asks again, besides on each navigation. */
 const EVERY = 5 * 60_000;
 
 /**
- * The bell of the header: lots expired or about to, purchases due, stock below its minimum. The
- * API decides what each user sees; the bell shows the most urgent first and takes to the list.
+ * The bell of the header: lots expired or about to, purchases due, stock below its minimum (from
+ * inventory) and batches rejected or without an answer (from recipes). Each API decides what each
+ * user sees; the bell shows the most urgent first and takes to the list.
  */
 @Component({
   selector: 'erre-alert-bell',
@@ -111,7 +132,8 @@ const EVERY = 5 * 60_000;
   `,
 })
 export class AlertBell {
-  private readonly api = inject(LotsApi);
+  private readonly inventory = inject(LotsApi);
+  private readonly recipes = inject(BatchesApi);
   private readonly router = inject(Router);
 
   protected readonly alerts = signal<Alert[]>([]);
@@ -123,7 +145,7 @@ export class AlertBell {
     merge(interval(EVERY), navigations)
       .pipe(
         startWith(null),
-        switchMap(() => this.api.alerts().pipe(catchError(() => of(null)))),
+        switchMap(() => this.all()),
         takeUntilDestroyed(inject(DestroyRef)),
       )
       .subscribe((alerts) => {
@@ -133,6 +155,24 @@ export class AlertBell {
           this.total.set(alerts.reduce((sum, alert) => sum + alert.count, 0));
         }
       });
+  }
+
+  /**
+   * The alerts of both services, the most urgent first. If one does not answer, the bell shows the
+   * other's; if neither answers, it keeps what it had.
+   */
+  private all(): Observable<Alert[] | null> {
+    const ask = (alerts: Observable<Alert[]>) =>
+      alerts.pipe(catchError(() => of<Alert[] | null>(null)));
+    return forkJoin([ask(this.inventory.alerts()), ask(this.recipes.alerts())]).pipe(
+      map(([inventory, recipes]) =>
+        inventory || recipes
+          ? [...(inventory ?? []), ...(recipes ?? [])].sort(
+              (a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity],
+            )
+          : null,
+      ),
+    );
   }
 
   protected go(alert: Alert): void {

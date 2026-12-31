@@ -75,12 +75,18 @@ export class Shell {
     {
       label: 'Recetas',
       icon: 'book',
-      children: [{ label: 'Recetas', icon: 'file-text', link: '/recetas' }],
+      children: [
+        { label: 'Recetas', icon: 'file-text', link: '/recetas' },
+        { label: 'Tandas', icon: 'fire', link: '/recetas/tandas' },
+      ],
     },
     {
       label: 'Ajustes',
       icon: 'setting',
-      children: [{ label: 'Marca', icon: 'bg-colors', link: '/ajustes/marca', roles: ['ADMIN'] }],
+      children: [
+        { label: 'Marca', icon: 'bg-colors', link: '/ajustes/marca', roles: ['ADMIN'] },
+        { label: 'Costeo', icon: 'calculator', link: '/ajustes/costeo', roles: ['ADMIN'] },
+      ],
     },
   ];
 

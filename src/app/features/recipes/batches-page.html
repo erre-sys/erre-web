@@ -1,0 +1,65 @@
+<div class="page-header">
+  <div>
+    <h1>Tandas</h1>
+    <p class="subtitle">
+      Cada vez que se cocina una receta por tandas. Inventario descuenta lo que usa y suma las
+      porciones a existencias; si no alcanza algo, la rechaza con el motivo.
+    </p>
+  </div>
+  @if (canRegister()) {
+    <button nz-button nzType="primary" aria-label="Nueva tanda" (click)="open()">
+      <nz-icon nzType="plus" />
+      <span class="new-label">Nueva</span>
+    </button>
+  }
+</div>
+
+<div class="toolbar">
+  <nz-select
+    class="filter"
+    nzPlaceHolder="Estado"
+    nzAllowClear
+    aria-label="Estado"
+    [(ngModel)]="status"
+    (ngModelChange)="list.filter({ status: $event ?? undefined })"
+  >
+    @for (item of statuses; track item) {
+      <nz-option [nzValue]="item" [nzLabel]="statusLabels[item]" />
+    }
+  </nz-select>
+  <button nz-button nz-tooltip nzTooltipTitle="Recargar" (click)="list.reload()">
+    <nz-icon nzType="reload" />
+  </button>
+</div>
+
+<erre-data-table
+  [list]="list"
+  [columns]="columns()"
+  [trackBy]="id"
+  totalLabel="tandas"
+  noResult="Todavía no hay tandas"
+>
+  <ng-template erreCell="recipeName" let-batch>
+    <a [routerLink]="['/recetas', batch.recipeId]">{{ batch.recipeName }}</a>
+    <span class="hint"> · v{{ batch.recipeVersion }}</span>
+  </ng-template>
+  <ng-template erreCell="status" let-batch>
+    <nz-tag [nzColor]="statusColor(batch)">{{ statusLabel(batch) }}</nz-tag>
+  </ng-template>
+  <ng-template erreCell="answer" let-batch>
+    @if (batch.answer?.rejectionDetail) {
+      <span class="hint">{{ batch.answer.rejectionDetail }}</span>
+    } @else if (batch.answer?.productionNumber) {
+      <a routerLink="/inventario/produccion">Producción Nº {{ batch.answer.productionNumber }}</a>
+    } @else {
+      <span class="hint">—</span>
+    }
+  </ng-template>
+</erre-data-table>
+
+<erre-batch-form
+  [visible]="formVisible()"
+  [recipeId]="formRecipe()"
+  (registered)="onRegistered($event)"
+  (closed)="formVisible.set(false)"
+/>
