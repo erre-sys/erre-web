@@ -19,15 +19,7 @@
     </div>
     <div class="user">
       <erre-alert-bell />
-      <nz-icon nzType="user" />
-      <span class="user-name">{{ auth.username() }}</span>
-      @for (role of businessRoles(); track role) {
-        <nz-tag [nzColor]="brand.brand().tertiaryColor ?? 'cyan'">{{ role }}</nz-tag>
-      }
-      <button nz-button nzType="text" aria-label="Salir" (click)="auth.logout()">
-        <nz-icon nzType="logout" />
-        <span class="exit-label">Salir</span>
-      </button>
+      <erre-user-menu />
     </div>
   </nz-header>
   <nz-layout>
