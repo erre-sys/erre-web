@@ -1,0 +1,121 @@
+<nz-modal
+  [nzVisible]="visible()"
+  nzTitle="Nueva tanda"
+  [nzOkText]="'Enviar a inventario'"
+  nzCancelText="Cancelar"
+  [nzOkLoading]="saving()"
+  (nzOnOk)="submit()"
+  (nzOnCancel)="closed.emit()"
+>
+  <ng-container *nzModalContent>
+    <p class="hint">
+      Inventario descuenta lo que la receta toma y suma las porciones a existencias. Si no alcanza
+      algún ingrediente, la tanda queda rechazada con el motivo.
+    </p>
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="submit()">
+      <nz-form-item>
+        <nz-form-label nzRequired>Receta</nz-form-label>
+        <nz-form-control
+          nzExtra="Solo las recetas por tandas se producen."
+          [nzValidateStatus]="message(form.controls.recipe) ? 'error' : ''"
+          [nzErrorTip]="message(form.controls.recipe)"
+        >
+          <erre-part-picker
+            kind="batch-recipe"
+            label="Receta"
+            [value]="form.controls.recipe.value"
+            [invalid]="!!message(form.controls.recipe)"
+            (picked)="choose($event)"
+          />
+        </nz-form-control>
+      </nz-form-item>
+
+      @if (recipe(); as current) {
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="batch-quantity">Cuánto se preparó</nz-form-label>
+          <nz-form-control
+            [nzExtra]="
+              'La receta rinde ' +
+              current.version.yield.quantity +
+              ' ' +
+              current.version.yield.unit +
+              ' (versión ' +
+              current.version.number +
+              ').'
+            "
+            [nzValidateStatus]="
+              message(form.controls.quantity) || message(form.controls.unit) ? 'error' : ''
+            "
+            [nzErrorTip]="message(form.controls.quantity) || message(form.controls.unit)"
+          >
+            <div class="amount">
+              <input
+                nz-input
+                id="batch-quantity"
+                inputmode="decimal"
+                formControlName="quantity"
+                placeholder="2.5"
+              />
+              <nz-select aria-label="Unidad" formControlName="unit">
+                @for (unit of yieldUnits(); track unit.code) {
+                  <nz-option [nzValue]="unit.code" [nzLabel]="unit.code" />
+                }
+              </nz-select>
+            </div>
+          </nz-form-control>
+        </nz-form-item>
+        @if (portions()) {
+          <p class="portions">{{ portions() }}</p>
+        }
+
+        @if (produced()?.tracksLots) {
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="batch-expiry">Vence</nz-form-label>
+            <nz-form-control
+              [nzValidateStatus]="message(form.controls.expiryDate) ? 'error' : ''"
+              [nzErrorTip]="message(form.controls.expiryDate)"
+            >
+              <input
+                nz-input
+                id="batch-expiry"
+                type="date"
+                formControlName="expiryDate"
+                [min]="today"
+              />
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzFor="batch-lot">Código de lote</nz-form-label>
+            <nz-form-control
+              nzExtra="Opcional: si lo dejas vacío, inventario lo nombra."
+              [nzValidateStatus]="message(form.controls.lotCode) ? 'error' : ''"
+              [nzErrorTip]="message(form.controls.lotCode)"
+            >
+              <input nz-input id="batch-lot" formControlName="lotCode" [maxlength]="lotCodeMax" />
+            </nz-form-control>
+          </nz-form-item>
+        }
+
+        <nz-form-item>
+          <nz-form-label nzFor="batch-note">Nota</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message(form.controls.note) ? 'error' : ''"
+            [nzErrorTip]="message(form.controls.note)"
+          >
+            <input
+              nz-input
+              id="batch-note"
+              formControlName="note"
+              [maxlength]="noteMax"
+              placeholder="Para la cena del sábado"
+            />
+          </nz-form-control>
+        </nz-form-item>
+      }
+      <button type="submit" hidden aria-hidden="true"></button>
+    </form>
+  </ng-container>
+</nz-modal>

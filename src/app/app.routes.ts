@@ -19,6 +19,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/recipes/recipes-page').then((m) => m.RecipesPage),
       },
       {
+        path: 'recetas/tandas',
+        title: 'Tandas',
+        loadComponent: () => import('./features/recipes/batches-page').then((m) => m.BatchesPage),
+      },
+      {
         path: 'recetas/nueva',
         title: 'Nueva receta',
         loadComponent: () => import('./features/recipes/recipe-editor').then((m) => m.RecipeEditor),
@@ -92,6 +97,16 @@ export const routes: Routes = [
         ],
         loadComponent: () =>
           import('./features/settings/brand/brand-page').then((m) => m.BrandPage),
+      },
+      {
+        path: 'ajustes/costeo',
+        title: 'Costeo',
+        // Only hides the screen: erre-recetas checks the permission again when saving
+        canActivate: [
+          () => inject(AuthService).hasRole('ADMIN') || inject(Router).createUrlTree(['/']),
+        ],
+        loadComponent: () =>
+          import('./features/settings/costing/costing-page').then((m) => m.CostingPage),
       },
       // Old addresses, so saved links keep working
       { path: 'inventario/insumos', redirectTo: 'inventario/ingredientes' },

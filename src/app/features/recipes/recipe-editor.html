@@ -39,6 +39,14 @@
         }
       </nz-select>
     }
+    @if (recipe(); as current) {
+      @if (current.mode === 'BATCH' && current.active && editable() && !formulaChanged()) {
+        <a nz-button routerLink="/recetas/tandas" [queryParams]="{ nueva: current.id }">
+          <nz-icon nzType="fire" />
+          Producir tanda
+        </a>
+      }
+    }
     @if (editable()) {
       <button nz-button nzType="primary" [nzLoading]="saving()" (click)="save()">
         @if (!recipe()) {

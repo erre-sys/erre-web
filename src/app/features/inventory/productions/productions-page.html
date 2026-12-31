@@ -3,20 +3,10 @@
     <h1>Producción</h1>
     <p class="subtitle">
       Cada vez que se cocina una preparación: los ingredientes salen a su costo promedio y lo
-      producido entra con la suma.
+      producido entra con la suma. Las tandas se registran en
+      <a routerLink="/recetas/tandas">Recetas &gt; Tandas</a>.
     </p>
   </div>
-  @if (canProduce()) {
-    <button
-      nz-button
-      nzType="primary"
-      aria-label="Nueva producción"
-      (click)="formVisible.set(true)"
-    >
-      <nz-icon nzType="plus" />
-      <span class="new-label">Nueva</span>
-    </button>
-  }
 </div>
 
 <erre-data-table
@@ -30,9 +20,3 @@
     <span class="hint">{{ used(production) }}</span>
   </ng-template>
 </erre-data-table>
-
-<erre-production-form
-  [visible]="formVisible()"
-  (produced)="onProduced($event)"
-  (closed)="formVisible.set(false)"
-/>

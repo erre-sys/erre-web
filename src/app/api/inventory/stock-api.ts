@@ -7,8 +7,6 @@ import {
   Movement,
   MovementPage,
   OutputInput,
-  Production,
-  ProductionInput,
   ProductionPage,
   StockPage,
 } from '../generated/inventory';
@@ -69,9 +67,5 @@ export class StockApi {
     return this.http.get<ProductionPage>(`${this.base}/productions`, {
       params: queryParams(query),
     });
-  }
-
-  produce(production: ProductionInput): Observable<Production> {
-    return this.http.post<Production>(`${this.base}/productions`, production);
   }
 }

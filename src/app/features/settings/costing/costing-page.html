@@ -1,0 +1,232 @@
+<div class="page-header">
+  <div>
+    <h1>Costeo</h1>
+    <p class="subtitle">
+      Cómo se calcula el costo de cada receta, además de sus ingredientes. Al guardar, todas las
+      recetas se calculan con estos valores.
+    </p>
+  </div>
+</div>
+
+<div class="layout">
+  <section class="card" aria-labelledby="costing-title">
+    <h2 id="costing-title">Costos de la receta</h2>
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+    <nz-spin [nzSpinning]="loading()">
+      <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="save()">
+        <div class="grid">
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="cost-minute"
+              >Mano de obra por minuto ($)</nz-form-label
+            >
+            <nz-form-control
+              nzExtra="Cada receta pone sus minutos de trabajo."
+              [nzValidateStatus]="message(form.controls.costPerMinute) ? 'error' : ''"
+              [nzErrorTip]="message(form.controls.costPerMinute)"
+            >
+              <input
+                nz-input
+                id="cost-minute"
+                inputmode="decimal"
+                formControlName="costPerMinute"
+                placeholder="0.08"
+              />
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="cost-contingency">Contingencia (%)</nz-form-label>
+            <nz-form-control
+              nzExtra="Un margen por lo que no se mide: sal, aceite de la sartén."
+              [nzValidateStatus]="message(form.controls.contingencyPercent) ? 'error' : ''"
+              [nzErrorTip]="message(form.controls.contingencyPercent)"
+            >
+              <input
+                nz-input
+                id="cost-contingency"
+                inputmode="decimal"
+                formControlName="contingencyPercent"
+                placeholder="5"
+              />
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="cost-target">Food cost objetivo (%)</nz-form-label>
+            <nz-form-control
+              nzExtra="Qué parte del precio es costo: da el precio mínimo."
+              [nzValidateStatus]="message(form.controls.targetFoodCostPercent) ? 'error' : ''"
+              [nzErrorTip]="message(form.controls.targetFoodCostPercent)"
+            >
+              <input
+                nz-input
+                id="cost-target"
+                inputmode="decimal"
+                formControlName="targetFoodCostPercent"
+                placeholder="30"
+              />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <nz-form-item>
+          <nz-form-label nzRequired>Costo de los ingredientes</nz-form-label>
+          <nz-form-control
+            nzExtra="Con IVA si el negocio no lo recupera (por ejemplo, RIMPE negocio popular)."
+          >
+            <nz-radio-group formControlName="costBasis">
+              <!-- nz-radio-button renders its own input inside the label -->
+              <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+              <label nz-radio-button nzValue="WITHOUT_VAT">Sin IVA</label>
+              <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+              <label nz-radio-button nzValue="WITH_VAT">Con IVA</label>
+            </nz-radio-group>
+          </nz-form-control>
+        </nz-form-item>
+
+        <h3>Costos indirectos</h3>
+        <p class="hint">
+          Por porción (el envase al vacío, la etiqueta) o como porcentaje de los ingredientes (la
+          merma).
+        </p>
+        <div formArrayName="indirectCosts" class="indirect">
+          @for (cost of indirect.controls; track cost; let index = $index) {
+            <div class="indirect-row" [formGroupName]="index">
+              <nz-form-item>
+                <nz-form-label nzRequired>Nombre</nz-form-label>
+                <nz-form-control
+                  [nzValidateStatus]="message(cost.controls.name) ? 'error' : ''"
+                  [nzErrorTip]="message(cost.controls.name)"
+                >
+                  <input
+                    nz-input
+                    formControlName="name"
+                    [maxlength]="nameMax"
+                    placeholder="Envase al vacío"
+                    [attr.aria-label]="'Nombre del costo ' + (index + 1)"
+                  />
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label nzRequired>Tipo</nz-form-label>
+                <nz-form-control>
+                  <nz-select
+                    formControlName="kind"
+                    [attr.aria-label]="'Tipo del costo ' + (index + 1)"
+                  >
+                    <nz-option nzValue="PER_PORTION" nzLabel="$ por porción" />
+                    <nz-option nzValue="PERCENT" nzLabel="% de ingredientes" />
+                  </nz-select>
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label nzRequired>Valor</nz-form-label>
+                <nz-form-control
+                  [nzValidateStatus]="message(cost.controls.value) ? 'error' : ''"
+                  [nzErrorTip]="message(cost.controls.value)"
+                >
+                  <input
+                    nz-input
+                    inputmode="decimal"
+                    formControlName="value"
+                    [attr.aria-label]="'Valor del costo ' + (index + 1)"
+                  />
+                </nz-form-control>
+              </nz-form-item>
+              <button
+                nz-button
+                nzType="text"
+                nzDanger
+                type="button"
+                class="remove"
+                nz-tooltip
+                nzTooltipTitle="Quitar"
+                [attr.aria-label]="'Quitar el costo ' + (index + 1)"
+                (click)="removeIndirect(index)"
+              >
+                <nz-icon nzType="delete" />
+              </button>
+            </div>
+          }
+        </div>
+        @if (indirect.length < indirectMax) {
+          <button nz-button nzType="dashed" type="button" class="add" (click)="addIndirect()">
+            <nz-icon nzType="plus" />
+            Costo indirecto
+          </button>
+        }
+
+        <div class="footer">
+          <span class="hint">{{ lastChange() }}</span>
+          <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">Guardar</button>
+        </div>
+      </form>
+    </nz-spin>
+  </section>
+
+  <section class="card" aria-labelledby="meal-times-title">
+    <h2 id="meal-times-title">Aplica para</h2>
+    <p class="hint">
+      Los momentos del día de las recetas (y después, del menú de la web). Uno inactivo ya no se
+      ofrece, pero las recetas que lo tienen lo conservan.
+    </p>
+    @if (mealTimeError()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="mealTimeError()" />
+    }
+    <ul class="meal-times">
+      @for (mealTime of mealTimes(); track mealTime.id; let index = $index, last = $last) {
+        <li [class.inactive]="!mealTime.active">
+          <input
+            nz-input
+            [maxlength]="mealTimeNameMax"
+            [ngModel]="mealTime.name"
+            [attr.aria-label]="'Nombre de ' + mealTime.name"
+            (blur)="rename(mealTime, $any($event.target).value)"
+            (keydown.enter)="rename(mealTime, $any($event.target).value)"
+          />
+          <button
+            nz-button
+            nzType="text"
+            nz-tooltip
+            nzTooltipTitle="Subir"
+            [disabled]="index === 0"
+            [attr.aria-label]="'Subir ' + mealTime.name"
+            (click)="move(index, -1)"
+          >
+            <nz-icon nzType="arrow-up" />
+          </button>
+          <button
+            nz-button
+            nzType="text"
+            nz-tooltip
+            nzTooltipTitle="Bajar"
+            [disabled]="last"
+            [attr.aria-label]="'Bajar ' + mealTime.name"
+            (click)="move(index, 1)"
+          >
+            <nz-icon nzType="arrow-down" />
+          </button>
+          <nz-switch
+            [ngModel]="mealTime.active"
+            [attr.aria-label]="(mealTime.active ? 'Desactivar ' : 'Activar ') + mealTime.name"
+            (ngModelChange)="toggleMealTime(mealTime)"
+          />
+        </li>
+      }
+    </ul>
+    <div class="new-meal-time">
+      <input
+        nz-input
+        placeholder="Brunch"
+        aria-label="Nuevo aplica para"
+        [maxlength]="mealTimeNameMax"
+        [formControl]="newMealTime"
+        (keydown.enter)="addMealTime()"
+      />
+      <button nz-button type="button" (click)="addMealTime()">
+        <nz-icon nzType="plus" />
+        Agregar
+      </button>
+    </div>
+  </section>
+</div>
