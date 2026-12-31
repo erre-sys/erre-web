@@ -43,10 +43,6 @@
   gap: 0.5rem;
 }
 
-.user-name {
-  font-weight: 500;
-}
-
 .sider {
   border-right: 1px solid #f0f0f0;
   padding-top: 0.5rem;
@@ -58,7 +54,7 @@
   background: #f5f7f8;
 }
 
-/* On a phone: less padding, and only the icon of the user and of the exit button. */
+/* On a phone: less padding (the user menu shows only its icon). */
 @media (max-width: 575px) {
   .header {
     padding: 0 0.75rem;
@@ -66,10 +62,5 @@
 
   .content {
     padding: 1rem;
-  }
-
-  .user-name,
-  .exit-label {
-    display: none;
   }
 }

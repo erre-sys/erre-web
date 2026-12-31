@@ -40,6 +40,7 @@ import {
   ArrowUpOutline,
   ArrowDownOutline,
   FireOutline,
+  DownOutline,
 } from '@ant-design/icons-angular/icons';
 
 /**
@@ -88,4 +89,5 @@ export const ICONS = [
   ArrowUpOutline,
   ArrowDownOutline,
   FireOutline,
+  DownOutline,
 ];
