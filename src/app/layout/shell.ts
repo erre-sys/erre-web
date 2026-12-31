@@ -5,6 +5,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { AlertBell } from './alert-bell';
+import { SettingsMenu } from './settings-menu';
 import { UserMenu } from './user-menu';
 import { AuthService } from '../core/auth/auth.service';
 import { BrandService } from '../core/brand/brand.service';
@@ -34,6 +35,7 @@ interface NavItem {
     NzIconModule,
     NzButtonModule,
     AlertBell,
+    SettingsMenu,
     UserMenu,
   ],
   templateUrl: './shell.html',

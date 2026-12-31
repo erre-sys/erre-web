@@ -10,7 +10,6 @@ import { UserMenu } from './user-menu';
 /** The protected members the template shows. */
 interface MenuView {
   roles: () => string[];
-  entries: () => { label: string; link: string }[];
 }
 
 async function render(roles: string[]) {
@@ -41,18 +40,9 @@ describe('UserMenu', () => {
   it('shows who the user is with their business roles only', async () => {
     const { trigger, view } = await render(['ADMIN', 'offline_access']);
 
-    expect(trigger.getAttribute('aria-label')).toBe('Preferencias de Test QA');
+    expect(trigger.getAttribute('aria-label')).toBe('Cuenta de Test QA');
     expect(trigger.textContent).toContain('Test QA');
     expect(trigger.textContent).toContain('ADMIN');
     expect(view.roles()).toEqual(['ADMIN']);
-  });
-
-  it('offers the brand only to the ADMIN', async () => {
-    const admin = await render(['ADMIN']);
-    expect(admin.view.entries().map((entry) => entry.label)).toEqual(['Marca']);
-
-    TestBed.resetTestingModule();
-    const seller = await render(['VENDEDOR']);
-    expect(seller.view.entries()).toEqual([]);
   });
 });
