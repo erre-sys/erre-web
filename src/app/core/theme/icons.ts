@@ -41,6 +41,14 @@ import {
   ArrowDownOutline,
   FireOutline,
   DownOutline,
+  AppstoreOutline,
+  CoffeeOutline,
+  ProfileOutline,
+  TeamOutline,
+  MinusOutline,
+  CreditCardOutline,
+  SwapOutline,
+  CarOutline,
 } from '@ant-design/icons-angular/icons';
 
 /**
@@ -90,4 +98,12 @@ export const ICONS = [
   ArrowDownOutline,
   FireOutline,
   DownOutline,
+  AppstoreOutline,
+  CoffeeOutline,
+  ProfileOutline,
+  TeamOutline,
+  MinusOutline,
+  CreditCardOutline,
+  SwapOutline,
+  CarOutline,
 ];

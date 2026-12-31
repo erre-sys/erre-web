@@ -1,0 +1,150 @@
+<div class="page-header">
+  <div>
+    <h1>Mostrador</h1>
+    <p class="subtitle">Toca un plato para agregarlo. Los precios incluyen IVA.</p>
+  </div>
+  <button nz-button aria-label="Recargar el menú" (click)="load()">
+    <nz-icon nzType="reload" />
+  </button>
+</div>
+
+@if (error()) {
+  <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+}
+
+<div class="counter">
+  <section class="menu" aria-label="Menú">
+    <nz-input-wrapper class="search">
+      <nz-icon nzInputPrefix nzType="search" />
+      <input
+        nz-input
+        placeholder="Buscar un plato"
+        aria-label="Buscar un plato"
+        [ngModel]="filter()"
+        (ngModelChange)="filter.set($event)"
+      />
+    </nz-input-wrapper>
+    <div class="dishes">
+      @for (dish of shown(); track dish.dishId) {
+        <button
+          type="button"
+          class="dish"
+          [class.off]="!dish.available"
+          [disabled]="!dish.available"
+          (click)="add(dish)"
+        >
+          <strong>{{ dish.name }}</strong>
+          <span class="price">$ {{ dish.price }}</span>
+          @if (!dish.available) {
+            <nz-tag nzColor="red">No disponible</nz-tag>
+          } @else if (dish.portionsInStock !== null) {
+            <span class="hint">{{ dish.portionsInStock }} porciones</span>
+          }
+        </button>
+      } @empty {
+        <p class="hint">
+          {{ loading() ? 'Cargando el menú…' : 'No hay platos. Créalos en Catálogo > Platos.' }}
+        </p>
+      }
+    </div>
+  </section>
+
+  <section class="cart" aria-label="Pedido">
+    <h2>Pedido</h2>
+    @for (line of lines(); track $index; let index = $index) {
+      <div class="line">
+        <div class="line-head">
+          <span>{{ line.dish.name }}</span>
+          <span>$ {{ lineTotal(line) }}</span>
+        </div>
+        <div class="line-controls">
+          <button nz-button nzSize="small" aria-label="Uno menos" (click)="change(index, -1)">
+            <nz-icon nzType="minus" />
+          </button>
+          <span class="quantity">{{ line.quantity }}</span>
+          <button nz-button nzSize="small" aria-label="Uno más" (click)="change(index, 1)">
+            <nz-icon nzType="plus" />
+          </button>
+          @if (line.dish.extras.length) {
+            <nz-select
+              class="extras"
+              nzMode="multiple"
+              nzSize="small"
+              nzPlaceHolder="Extras"
+              [attr.aria-label]="'Extras de ' + line.dish.name"
+              [ngModel]="line.extraIds"
+              (ngModelChange)="setExtras(index, $event)"
+            >
+              @for (extra of line.dish.extras; track extra.id) {
+                <nz-option [nzValue]="extra.id" [nzLabel]="extra.name + ' $' + extra.price" />
+              }
+            </nz-select>
+          }
+        </div>
+        @if (
+          lineErrors()['lines[' + index + '].quantity'] ||
+          lineErrors()['lines[' + index + '].dishId']
+        ) {
+          <span class="line-error">
+            {{
+              lineErrors()['lines[' + index + '].quantity'] ||
+                lineErrors()['lines[' + index + '].dishId']
+            }}
+          </span>
+        }
+      </div>
+    } @empty {
+      <p class="hint">Todavía no hay platos en el pedido.</p>
+    }
+
+    <div class="customer">
+      <nz-select
+        nzShowSearch
+        nzAllowClear
+        nzPlaceHolder="Cliente (para fiar, obligatorio)"
+        aria-label="Cliente"
+        [(ngModel)]="customerId"
+      >
+        @for (customer of customers(); track customer.id) {
+          <nz-option [nzValue]="customer.id" [nzLabel]="customer.name" />
+        }
+      </nz-select>
+      <button nz-button aria-label="Nuevo cliente" (click)="customerFormVisible.set(true)">
+        <nz-icon nzType="plus" />
+      </button>
+    </div>
+    <input
+      nz-input
+      placeholder="Nota (para llevar, mesa 3…)"
+      aria-label="Nota"
+      [(ngModel)]="note"
+    />
+
+    <div class="total">
+      <span>Total</span>
+      <strong>$ {{ total() }}</strong>
+    </div>
+    <button
+      nz-button
+      nzType="primary"
+      nzBlock
+      nzSize="large"
+      [disabled]="!lines().length"
+      [nzLoading]="saving()"
+      (click)="take()"
+    >
+      Tomar pedido
+    </button>
+  </section>
+</div>
+
+<erre-customer-form
+  [visible]="customerFormVisible()"
+  (saved)="onCustomerSaved($event)"
+  (closed)="customerFormVisible.set(false)"
+/>
+<erre-order-drawer
+  [orderId]="taken()"
+  (changed)="onOrderChanged($event)"
+  (closed)="taken.set(null)"
+/>

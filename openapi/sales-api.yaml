@@ -1,0 +1,690 @@
+openapi: 3.1.0
+info:
+  title: erre ventas API
+  version: 0.1.0
+  description: |
+    Contract of the ventas service (contract-first: the code and the clients follow this file).
+    Orders taken at the counter, their payments with several methods (only recorded: there is no
+    payment gateway), customers and what they owe (fiados). Delivering an order tells inventory
+    what to take out (`sales.order.delivered`).
+
+    Conventions:
+    - Every endpoint requires a Keycloak bearer token (realm `erre`). Required permissions are listed
+      in each operation; roles map to permissions in the service.
+    - Nothing is deleted: customers are inactivated and orders are cancelled.
+    - Money travels as strings with two decimals (`"4.50"`). Prices include VAT.
+    - The price of each line is the one of the catalog when the order was taken, and stays.
+    - Errors use Problem Details (RFC 9457). `title` and `detail` are user-facing and in Spanish;
+      `code` is a stable identifier for clients.
+  license:
+    name: AGPL-3.0-only
+    url: https://www.gnu.org/licenses/agpl-3.0.html
+servers:
+  - url: /api/v1/ventas
+    description: |
+      Public path. The Ingress strips this prefix (Traefik StripPrefix), so the service itself
+      serves `/orders`, `/customers` and `/menu`.
+security:
+  - bearerAuth: []
+tags:
+  - name: menu
+    description: The dishes of erre-catalogo, copied by events, as the counter sells them.
+  - name: orders
+    description: |
+      An order is OPEN while it is taken and paid; DELIVERED when it leaves (inventory takes out
+      what it used); CANCELLED if it does not go ahead. A delivered order with something left to
+      pay is a fiado of its customer.
+  - name: customers
+    description: Who buys, and what they owe.
+paths:
+  /menu:
+    get:
+      tags: [menu]
+      operationId: getMenu
+      summary: The active dishes of the catalog, by name, with their price and extras
+      description: "Requires `sales:read`."
+      responses:
+        '200':
+          description: The menu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Menu' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /orders:
+    get:
+      tags: [orders]
+      operationId: listOrders
+      summary: List orders, newest first, paginated
+      description: "Requires `sales:read`."
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/OrderStatus' }
+        - name: customerId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: withBalance
+          in: query
+          description: Only those with something left to pay.
+          schema: { type: boolean }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of orders
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [orders]
+      operationId: createOrder
+      summary: Take an order
+      description: |
+        Requires `orders:take`. Each dish must be active and available; for one made in batches,
+        the portions of all its lines must be in stock. Each extra must be an active one of its
+        dish. The prices are those of the catalog now.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderInput' }
+            example:
+              customerId: null
+              note: Para llevar
+              lines:
+                - dishId: 0b7c5d2e-6f1a-4c3b-9d8e-1a2b3c4d5e6f
+                  quantity: 2
+                  extraIds: [5e6f7a8b-1c2d-4e3f-9a0b-1c2d3e4f5a6b]
+      responses:
+        '201':
+          description: Taken
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /orders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [orders]
+      operationId: getOrder
+      summary: An order with its lines and payments
+      description: "Requires `sales:read`."
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/OrderNotFound' }
+    put:
+      tags: [orders]
+      operationId: updateOrder
+      summary: Replace the customer, the note and the lines of an open order
+      description: |
+        Requires `orders:take`. Only while OPEN. The lines are priced again with the catalog now.
+        The new total may not be less than what was already paid.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderInput' }
+      responses:
+        '200':
+          description: The changed order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/OrderNotFound' }
+        '409': { $ref: '#/components/responses/OrderNotOpen' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /orders/{id}/payments:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [orders]
+      operationId: payOrder
+      summary: Record a payment of an order
+      description: |
+        Requires `payments:register`. An order can be paid with several payments and methods, while
+        open or later, if it was delivered as a fiado. A payment may not be more than what is left;
+        in cash, what was received may be more and the change is shown.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentInput' }
+            example: { method: CASH, amount: '9.00', received: '10.00', reference: null }
+      responses:
+        '201':
+          description: The order with the new payment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/OrderNotFound' }
+        '409': { $ref: '#/components/responses/OrderNotOpen' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /orders/{id}/deliver:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [orders]
+      operationId: deliverOrder
+      summary: Deliver an open order
+      description: |
+        Requires `orders:deliver`. Inventory takes out what it used (`sales.order.delivered`): the
+        portions of a dish made in batches, the ingredients of one made to order. With something
+        left to pay it needs a customer: it becomes a fiado.
+      responses:
+        '200':
+          description: The delivered order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/OrderNotFound' }
+        '409': { $ref: '#/components/responses/OrderNotOpen' }
+  /orders/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [orders]
+      operationId: cancelOrder
+      summary: Cancel an open order without payments
+      description: "Requires `orders:cancel`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelInput' }
+            example: { reason: El cliente no vino }
+      responses:
+        '200':
+          description: The cancelled order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/OrderNotFound' }
+        '409': { $ref: '#/components/responses/OrderNotOpen' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /customers:
+    get:
+      tags: [customers]
+      operationId: listCustomers
+      summary: List customers by name, with what they owe
+      description: "Requires `sales:read`."
+      parameters:
+        - name: q
+          in: query
+          description: Part of the name, the phone or the document, ignoring case and accents.
+          schema: { type: string, maxLength: 80 }
+        - name: active
+          in: query
+          schema: { type: boolean }
+        - name: withBalance
+          in: query
+          description: Only those who owe something.
+          schema: { type: boolean }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of customers
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [customers]
+      operationId: createCustomer
+      summary: Add a customer
+      description: "Requires `customers:edit`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerInput' }
+            example: { name: María Pérez, phone: '0991234567', document: null, note: null, active: true }
+      responses:
+        '201':
+          description: Added
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Customer' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /customers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [customers]
+      operationId: getCustomer
+      summary: A customer with what they owe
+      description: "Requires `sales:read`."
+      responses:
+        '200':
+          description: The customer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Customer' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/CustomerNotFound' }
+    put:
+      tags: [customers]
+      operationId: updateCustomer
+      summary: Replace a customer
+      description: "Requires `customers:edit`. Every field is sent; a missing optional one is cleared."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerInput' }
+      responses:
+        '200':
+          description: The changed customer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Customer' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/CustomerNotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  headers:
+    Location:
+      description: Absolute URL of the new resource, with the public prefix
+      schema:
+        type: string
+        format: uri
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      description: Zero-based page number.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    BadRequest:
+      description: Invalid input (code `VALIDATION_FAILED` or `CREDIT_WITHOUT_CUSTOMER`); `errors` lists each field
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Datos no válidos
+            status: 400
+            detail: Revisa los campos marcados.
+            instance: /api/v1/ventas/orders
+            code: VALIDATION_FAILED
+            errors:
+              - field: lines[0].quantity
+                message: Solo hay 3 porciones en inventario.
+    Unauthorized:
+      description: Missing or invalid token
+    Forbidden:
+      description: |
+        The token lacks the required permission. A write without any token also returns 403,
+        because CSRF protection runs before authentication for requests without a bearer token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    OrderNotFound:
+      description: No order with that id (code `ORDER_NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    OrderNotOpen:
+      description: The order was already delivered or cancelled (code `ORDER_NOT_OPEN`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    CustomerNotFound:
+      description: No customer with that id (code `CUSTOMER_NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    UnsupportedMediaType:
+      description: The body is not JSON (code `UNSUPPORTED_MEDIA_TYPE`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Money:
+      type: string
+      pattern: '^\d{1,6}\.\d{2}$'
+      description: Dollars with two decimals, as text.
+    NullableMoney:
+      type: [string, 'null']
+      pattern: '^\d{1,6}\.\d{2}$'
+    MoneyInput:
+      type: string
+      pattern: '^\d{1,5}(\.\d{1,2})?$'
+      description: More than 0, with up to two decimals.
+    VatRate:
+      type: integer
+      enum: [0, 15]
+    DishMode:
+      type: string
+      enum: [BATCH, TO_ORDER]
+    OrderStatus:
+      type: string
+      enum: [OPEN, DELIVERED, CANCELLED]
+    PaymentMethod:
+      type: string
+      enum: [CASH, TRANSFER, CARD]
+      description: Only recorded; there is no payment gateway.
+    Menu:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [dishId, name, price, vatRate, mode, available, portionsInStock, extras]
+        properties:
+          dishId: { type: string, format: uuid }
+          name: { type: string }
+          price: { $ref: '#/components/schemas/Money' }
+          vatRate: { $ref: '#/components/schemas/VatRate' }
+          mode: { $ref: '#/components/schemas/DishMode' }
+          available: { type: boolean }
+          portionsInStock: { type: [integer, 'null'], description: For BATCH; null for TO_ORDER }
+          extras:
+            type: array
+            description: Only the active ones.
+            items:
+              type: object
+              additionalProperties: false
+              required: [id, name, price]
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                price: { $ref: '#/components/schemas/Money' }
+    OrderInput:
+      type: object
+      additionalProperties: false
+      required: [lines]
+      properties:
+        customerId: { type: [string, 'null'], format: uuid }
+        note: { type: [string, 'null'], minLength: 1, maxLength: 200 }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [dishId, quantity]
+            properties:
+              dishId: { type: string, format: uuid }
+              quantity: { type: integer, minimum: 1, maximum: 100 }
+              extraIds:
+                type: array
+                maxItems: 10
+                uniqueItems: true
+                items: { type: string, format: uuid }
+    PaymentInput:
+      type: object
+      additionalProperties: false
+      required: [method, amount]
+      properties:
+        method: { $ref: '#/components/schemas/PaymentMethod' }
+        amount: { $ref: '#/components/schemas/MoneyInput' }
+        received:
+          type: [string, 'null']
+          pattern: '^\d{1,5}(\.\d{1,2})?$'
+          description: Only in cash, what was handed over; at least the amount.
+        reference: { type: [string, 'null'], minLength: 1, maxLength: 60, description: 'Of a transfer or a card voucher' }
+    CancelInput:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 200 }
+    Totals:
+      type: object
+      additionalProperties: false
+      required: [total, base, vat]
+      properties:
+        total: { $ref: '#/components/schemas/Money' }
+        base: { $ref: '#/components/schemas/Money' }
+        vat: { $ref: '#/components/schemas/Money' }
+    Order:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - number
+        - status
+        - customer
+        - note
+        - lines
+        - totals
+        - payments
+        - paid
+        - balance
+        - createdBy
+        - createdAt
+        - deliveredBy
+        - deliveredAt
+        - cancelledBy
+        - cancelledAt
+        - cancelReason
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer, minimum: 1, description: 'In the order they were taken' }
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        customer:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        note: { type: [string, 'null'] }
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [dishId, name, quantity, unitPrice, vatRate, extras, total]
+            properties:
+              dishId: { type: string, format: uuid }
+              name: { type: string }
+              quantity: { type: integer }
+              unitPrice: { $ref: '#/components/schemas/Money' }
+              vatRate: { $ref: '#/components/schemas/VatRate' }
+              extras:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [extraId, name, price]
+                  properties:
+                    extraId: { type: string, format: uuid }
+                    name: { type: string }
+                    price: { $ref: '#/components/schemas/Money' }
+              total: { $ref: '#/components/schemas/Money', description: '(unit price + extras) × quantity' }
+        totals: { $ref: '#/components/schemas/Totals' }
+        payments:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, method, amount, received, change, reference, createdBy, createdAt]
+            properties:
+              id: { type: string, format: uuid }
+              method: { $ref: '#/components/schemas/PaymentMethod' }
+              amount: { $ref: '#/components/schemas/Money' }
+              received: { $ref: '#/components/schemas/NullableMoney' }
+              change: { $ref: '#/components/schemas/NullableMoney' }
+              reference: { type: [string, 'null'] }
+              createdBy: { type: string }
+              createdAt: { type: string, format: date-time }
+        paid: { $ref: '#/components/schemas/Money' }
+        balance: { $ref: '#/components/schemas/Money', description: What is left to pay }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        deliveredBy: { type: [string, 'null'] }
+        deliveredAt: { type: [string, 'null'], format: date-time }
+        cancelledBy: { type: [string, 'null'] }
+        cancelledAt: { type: [string, 'null'], format: date-time }
+        cancelReason: { type: [string, 'null'] }
+    OrderPage:
+      type: object
+      additionalProperties: false
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, number, status, customerName, total, paid, balance, createdAt]
+            properties:
+              id: { type: string, format: uuid }
+              number: { type: integer }
+              status: { $ref: '#/components/schemas/OrderStatus' }
+              customerName: { type: [string, 'null'] }
+              total: { $ref: '#/components/schemas/Money' }
+              paid: { $ref: '#/components/schemas/Money' }
+              balance: { $ref: '#/components/schemas/Money' }
+              createdAt: { type: string, format: date-time }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    CustomerInput:
+      type: object
+      additionalProperties: false
+      required: [name, active]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        phone: { type: [string, 'null'], pattern: '^\+?[0-9]{7,15}$' }
+        document: { type: [string, 'null'], pattern: '^[0-9]{10}([0-9]{3})?$', description: 'Cédula (10) or RUC (13)' }
+        note: { type: [string, 'null'], minLength: 1, maxLength: 200 }
+        active: { type: boolean }
+    Customer:
+      type: object
+      additionalProperties: false
+      required: [id, name, phone, document, note, active, balance, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: [string, 'null'] }
+        document: { type: [string, 'null'] }
+        note: { type: [string, 'null'] }
+        active: { type: boolean }
+        balance: { $ref: '#/components/schemas/Money', description: What they owe of delivered orders }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    CustomerPage:
+      type: object
+      additionalProperties: false
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Customer' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    PageMetadata:
+      type: object
+      additionalProperties: false
+      required: [size, number, totalElements, totalPages]
+      properties:
+        size:
+          type: integer
+        number:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+    Problem:
+      type: object
+      description: Problem Details (RFC 9457) with a stable `code` and optional field errors.
+      required: [title, status]
+      properties:
+        type:
+          type: string
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          enum:
+            - VALIDATION_FAILED
+            - CREDIT_WITHOUT_CUSTOMER
+            - ORDER_NOT_FOUND
+            - ORDER_NOT_OPEN
+            - CUSTOMER_NOT_FOUND
+            - FORBIDDEN
+            - UNSUPPORTED_MEDIA_TYPE
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string

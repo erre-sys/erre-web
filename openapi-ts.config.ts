@@ -21,4 +21,14 @@ export default defineConfig([
     output: 'src/app/api/generated/business',
     plugins: ['@hey-api/typescript'],
   },
+  {
+    input: './openapi/catalog-api.yaml',
+    output: 'src/app/api/generated/catalog',
+    plugins: ['@hey-api/typescript'],
+  },
+  {
+    input: './openapi/sales-api.yaml',
+    output: 'src/app/api/generated/sales',
+    plugins: ['@hey-api/typescript'],
+  },
 ]);

@@ -1,0 +1,164 @@
+<nz-drawer
+  [nzVisible]="orderId() !== null"
+  [nzTitle]="order() ? 'Pedido ' + order()!.number : 'Pedido'"
+  [nzWidth]="560"
+  (nzOnClose)="closed.emit()"
+>
+  <ng-container *nzDrawerContent>
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+    @if (order(); as current) {
+      <div class="head">
+        <nz-tag [nzColor]="colors[current.status]">{{ statuses[current.status] }}</nz-tag>
+        <span>{{ current.customer?.name ?? 'Sin cliente' }}</span>
+        @if (current.note) {
+          <span class="hint">{{ current.note }}</span>
+        }
+      </div>
+
+      <ul class="lines">
+        @for (line of current.lines; track $index) {
+          <li>
+            <span>{{ line.quantity }} × {{ line.name }}</span>
+            <span>$ {{ line.total }}</span>
+            @for (extra of line.extras; track extra.extraId) {
+              <span class="hint">+ {{ extra.name }} ($ {{ extra.price }})</span>
+            }
+          </li>
+        }
+      </ul>
+
+      <div class="totals">
+        <span class="hint">Base $ {{ current.totals.base }} · IVA $ {{ current.totals.vat }}</span>
+        <span class="big">Total $ {{ current.totals.total }}</span>
+        <span>Pagado $ {{ current.paid }}</span>
+        <span [class.owes]="owes()">Falta $ {{ current.balance }}</span>
+      </div>
+
+      @if (current.payments.length) {
+        <nz-divider nzText="Pagos" nzOrientation="left" />
+        <ul class="payments">
+          @for (paid of current.payments; track paid.id) {
+            <li>
+              <span>{{ methodLabels[paid.method] }}</span>
+              <span>$ {{ paid.amount }}</span>
+              @if (paid.change) {
+                <span class="hint">recibió $ {{ paid.received }}, vuelto $ {{ paid.change }}</span>
+              }
+              @if (paid.reference) {
+                <span class="hint">{{ paid.reference }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      @if (canPay() && owes() && current.status !== 'CANCELLED') {
+        <nz-divider nzText="Cobrar" nzOrientation="left" />
+        <form nz-form nzLayout="vertical" [formGroup]="payment" (ngSubmit)="pay()">
+          <div class="row">
+            <nz-form-item>
+              <nz-form-label nzRequired nzFor="pay-method">Método</nz-form-label>
+              <nz-select nzId="pay-method" formControlName="method">
+                @for (method of methods; track method) {
+                  <nz-option [nzValue]="method" [nzLabel]="methodLabels[method]" />
+                }
+              </nz-select>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-label nzRequired nzFor="pay-amount">Valor</nz-form-label>
+              <nz-form-control
+                [nzValidateStatus]="message('amount') ? 'error' : ''"
+                [nzErrorTip]="message('amount')"
+              >
+                <input nz-input id="pay-amount" formControlName="amount" inputmode="decimal" />
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+          @if (payment.controls.method.value === 'CASH') {
+            <nz-form-item>
+              <nz-form-label nzFor="pay-received">Recibido</nz-form-label>
+              <nz-form-control
+                [nzValidateStatus]="message('received') ? 'error' : ''"
+                [nzErrorTip]="message('received')"
+                [nzExtra]="change() ? 'Vuelto: $ ' + change() : ''"
+              >
+                <input nz-input id="pay-received" formControlName="received" inputmode="decimal" />
+              </nz-form-control>
+            </nz-form-item>
+          } @else {
+            <nz-form-item>
+              <nz-form-label nzFor="pay-reference">Referencia</nz-form-label>
+              <nz-form-control
+                [nzValidateStatus]="message('reference') ? 'error' : ''"
+                [nzErrorTip]="message('reference')"
+              >
+                <input
+                  nz-input
+                  id="pay-reference"
+                  formControlName="reference"
+                  placeholder="N.º de transferencia o voucher"
+                />
+              </nz-form-control>
+            </nz-form-item>
+          }
+          <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
+            Registrar pago
+          </button>
+        </form>
+      }
+
+      @if (canPay() && current.status === 'OPEN') {
+        <nz-divider />
+        <div class="actions">
+          <button
+            nz-button
+            nzType="primary"
+            [nzLoading]="saving()"
+            nz-popconfirm
+            [nzPopconfirmTitle]="
+              owes()
+                ? 'Falta pagar $ ' +
+                  current.balance +
+                  ': se entrega como fiado de ' +
+                  (current.customer?.name ?? '(elige un cliente)')
+                : '¿Entregar el pedido?'
+            "
+            (nzOnConfirm)="deliver()"
+          >
+            Entregar
+          </button>
+        </div>
+        @if (current.paid === '0.00') {
+          <form
+            nz-form
+            nzLayout="inline"
+            class="cancel"
+            [formGroup]="cancelForm"
+            (ngSubmit)="cancel()"
+          >
+            <nz-form-item>
+              <input
+                nz-input
+                formControlName="reason"
+                placeholder="Motivo para anular"
+                aria-label="Motivo para anular"
+              />
+            </nz-form-item>
+            <button nz-button nzDanger type="submit" [nzLoading]="saving()">Anular</button>
+          </form>
+        }
+      }
+
+      @if (current.status === 'DELIVERED') {
+        <p class="hint">
+          Entregado por {{ current.deliveredBy }} · {{ current.deliveredAt?.slice(0, 16) }}
+        </p>
+      }
+      @if (current.status === 'CANCELLED') {
+        <p class="hint">Anulado por {{ current.cancelledBy }}: {{ current.cancelReason }}</p>
+      }
+    }
+  </ng-container>
+</nz-drawer>

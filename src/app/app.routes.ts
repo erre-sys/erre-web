@@ -14,6 +14,26 @@ export const routes: Routes = [
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
       {
+        path: 'catalogo/platos',
+        title: 'Platos',
+        loadComponent: () => import('./features/catalog/dishes-page').then((m) => m.DishesPage),
+      },
+      {
+        path: 'ventas/mostrador',
+        title: 'Mostrador',
+        loadComponent: () => import('./features/sales/counter-page').then((m) => m.CounterPage),
+      },
+      {
+        path: 'ventas/pedidos',
+        title: 'Pedidos',
+        loadComponent: () => import('./features/sales/orders-page').then((m) => m.OrdersPage),
+      },
+      {
+        path: 'ventas/clientes',
+        title: 'Clientes',
+        loadComponent: () => import('./features/sales/customers-page').then((m) => m.CustomersPage),
+      },
+      {
         path: 'recetas',
         title: 'Recetas',
         loadComponent: () => import('./features/recipes/recipes-page').then((m) => m.RecipesPage),

@@ -22,6 +22,7 @@ import { CostSettings, MealTime } from '../../../api/generated/recipes';
 import { EventReplaysApi } from '../../../api/inventory/event-replays-api';
 import { problemCode, problemMessage } from '../../../api/problem';
 import { RecipeLookupsApi } from '../../../api/recipes/recipe-lookups-api';
+import { RecipeReplaysApi } from '../../../api/recipes/recipe-replays-api';
 import { RecipeSettingsApi } from '../../../api/recipes/recipe-settings-api';
 import { applyServerErrors, controlMessage } from '../../../shared/forms/server-errors';
 import {
@@ -73,6 +74,7 @@ export class CostingPage {
   private readonly settingsApi = inject(RecipeSettingsApi);
   private readonly lookups = inject(RecipeLookupsApi);
   private readonly replays = inject(EventReplaysApi);
+  private readonly recipeReplays = inject(RecipeReplaysApi);
   private readonly messages = inject(NzMessageService);
   private readonly dates = inject(DatePipe);
   private readonly fb = inject(FormBuilder);
@@ -89,6 +91,7 @@ export class CostingPage {
   protected readonly lastChange = signal('');
 
   protected readonly replaying = signal(false);
+  protected readonly replayingRecipes = signal(false);
   protected readonly mealTimes = signal<MealTime[]>([]);
   protected readonly mealTimeError = signal('');
   protected readonly newMealTime = this.fb.nonNullable.control('', [
@@ -196,6 +199,23 @@ export class CostingPage {
       },
       error: (error: unknown) => {
         this.replaying.set(false);
+        this.messages.error(problemMessage(error));
+      },
+    });
+  }
+
+  /** The catalog keeps a copy of the recipes: this sends every one again, with its cost. */
+  protected replayRecipes(): void {
+    this.replayingRecipes.set(true);
+    this.recipeReplays.replay().subscribe({
+      next: (sent) => {
+        this.replayingRecipes.set(false);
+        this.messages.success(
+          `Recetas envió ${sent.recipes} recetas. Llegan al catálogo en unos segundos.`,
+        );
+      },
+      error: (error: unknown) => {
+        this.replayingRecipes.set(false);
         this.messages.error(problemMessage(error));
       },
     });

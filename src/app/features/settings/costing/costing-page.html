@@ -168,13 +168,25 @@
     <section class="card" aria-labelledby="copy-title">
       <h2 id="copy-title">Ingredientes de inventario</h2>
       <p class="hint">
-        Recetas usa una copia de las unidades, ingredientes y costos de inventario, que le llega
-        sola cada vez que cambian. La primera vez, o si algo no aparece en recetas, pide enviar todo
-        de nuevo. Repetirlo no daña nada.
+        Recetas usa una copia de las unidades, ingredientes y costos de inventario, y el catálogo
+        una de las existencias, que les llega sola cada vez que cambian. La primera vez, o si algo
+        no aparece, pide enviar todo de nuevo. Repetirlo no daña nada.
       </p>
       <button nz-button type="button" [nzLoading]="replaying()" (click)="replay()">
         <nz-icon nzType="reload" />
         Enviar todo a recetas
+      </button>
+    </section>
+
+    <section class="card" aria-labelledby="catalog-copy-title">
+      <h2 id="catalog-copy-title">Recetas en el catálogo</h2>
+      <p class="hint">
+        El catálogo usa una copia de las recetas, con su costo y su precio mínimo, para elegir de
+        qué está hecho cada plato. La primera vez, o si una receta no aparece, envíalas todas.
+      </p>
+      <button nz-button type="button" [nzLoading]="replayingRecipes()" (click)="replayRecipes()">
+        <nz-icon nzType="reload" />
+        Enviar recetas al catálogo
       </button>
     </section>
 

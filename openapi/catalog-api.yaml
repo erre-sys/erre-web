@@ -1,0 +1,741 @@
+openapi: 3.1.0
+info:
+  title: erre catalogo API
+  version: 0.1.0
+  description: |
+    Contract of the catalogo service (contract-first: the code and the clients follow this
+    file). The catalog owns the dish that is sold: its public name and text, its price with VAT,
+    its extras and whether it is available (discovery `arquitectura/discovery-catalogo.md`).
+    Recipes knows how it is made and what it costs; inventory knows how much there is: the catalog
+    keeps a copy of both, fed by events, and never shows costs outside the ERP.
+
+    Conventions:
+    - Every endpoint requires a Keycloak bearer token (realm `erre`), except those under
+      `/public`, which al-vacio-web reads without one. Required permissions are listed in each
+      operation; roles map to permissions in the service.
+    - Nothing is deleted: records are inactivated (`active: false`).
+    - Decimal values and money travel as strings to keep their exact precision (`"4.50"`).
+    - Prices include VAT. Each dish has its VAT rate (15 or 0) and the response splits the price
+      into its base and its VAT.
+    - Errors use Problem Details (RFC 9457). `title` and `detail` are user-facing and in Spanish;
+      `code` is a stable identifier for clients.
+  license:
+    name: AGPL-3.0-only
+    url: https://www.gnu.org/licenses/agpl-3.0.html
+servers:
+  - url: /api/v1/catalogo
+    description: |
+      Public path. The Ingress strips this prefix (Traefik StripPrefix), so the service itself
+      serves `/dishes` and `/public/...`.
+security:
+  - bearerAuth: []
+tags:
+  - name: dishes
+    description: |
+      The dishes that are sold, for the ERP. Each one is made with a recipe of erre-recetas: a
+      BATCH recipe (tanda) is available while inventory has at least one portion of what it
+      produces; a TO_ORDER one (al momento) always is. Either can be marked sold out by hand.
+  - name: recipes-copy
+    description: The recipes copied from erre-recetas by events, to choose one for a dish. Read only.
+  - name: public
+    description: What al-vacio-web reads, without a token. Never costs nor minimum prices.
+paths:
+  /dishes:
+    get:
+      tags: [dishes]
+      operationId: listDishes
+      summary: List dishes by name, paginated
+      description: "Requires `catalog:read`."
+      parameters:
+        - name: q
+          in: query
+          description: Part of the name, ignoring case and accents.
+          schema: { type: string, maxLength: 80 }
+        - name: published
+          in: query
+          schema: { type: boolean }
+        - name: active
+          in: query
+          schema: { type: boolean }
+        - name: available
+          in: query
+          schema: { type: boolean }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: One page of dishes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DishPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [dishes]
+      operationId: createDish
+      summary: Create a dish with its recipe and its first price
+      description: |
+        Requires `catalog:write`. The slug comes from the name and never changes, so links to
+        the dish keep working after a rename. The recipe must be in the copy and active.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DishCreate' }
+            example:
+              name: Sanduche de albóndigas
+              description: Albóndigas en salsa de tomate, en pan de la casa.
+              recipeId: 0b7c5d2e-6f1a-4c3b-9d8e-1a2b3c4d5e6f
+              price: '4.50'
+              vatRate: 15
+              heatingMinutes: 3
+              heating:
+                microwave: Calienta 3 minutos a potencia alta.
+                stove: Calienta 6 minutos en sartén a fuego medio.
+              storage: Producto congelado. Dura 90 días a -18 °C.
+              allergens: [Gluten, Huevo]
+              featured: false
+              published: false
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dish' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /dishes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [dishes]
+      operationId: getDish
+      summary: A dish with its cost, its extras and whether it is available
+      description: "Requires `catalog:read`."
+      responses:
+        '200':
+          description: The dish
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dish' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/DishNotFound' }
+    put:
+      tags: [dishes]
+      operationId: updateDish
+      summary: Replace what the dish shows (not its recipe nor its price)
+      description: "Requires `catalog:write`. Every field is sent; a missing optional one is cleared."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DishUpdate' }
+      responses:
+        '200':
+          description: The changed dish
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dish' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/DishNotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /dishes/{id}/price:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [dishes]
+      operationId: changeDishPrice
+      summary: Change the price of a dish, kept in its history
+      description: |
+        Requires `catalog:write`. A price below the minimum price of the recipe is allowed (a
+        promotion, for example): the dish shows `belowMinimumPrice: true`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PriceChange' }
+            example: { price: '4.75', vatRate: 15 }
+      responses:
+        '200':
+          description: The dish with its new price
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dish' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/DishNotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /dishes/{id}/prices:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [dishes]
+      operationId: listDishPrices
+      summary: Every price the dish had, newest first
+      description: "Requires `catalog:read`."
+      responses:
+        '200':
+          description: The history
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PriceHistory' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/DishNotFound' }
+  /dishes/{id}/extras:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [dishes]
+      operationId: addDishExtra
+      summary: Add an extra to a dish
+      description: |
+        Requires `catalog:write`. Its price includes VAT, at the rate of the dish. With a recipe,
+        a sale of the extra uses its ingredients, like a dish; without one, it only adds its price.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExtraInput' }
+            example: { name: Doble queso, price: '0.75', recipeId: null, active: true }
+      responses:
+        '201':
+          description: The dish with the new extra
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dish' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/DishNotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /dishes/{id}/extras/{extraId}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: extraId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [dishes]
+      operationId: updateDishExtra
+      summary: 'Replace an extra (to remove it, `active: false`)'
+      description: "Requires `catalog:write`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExtraInput' }
+      responses:
+        '200':
+          description: The dish with the changed extra
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dish' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/ExtraNotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /recipes:
+    get:
+      tags: [recipes-copy]
+      operationId: listRecipes
+      summary: The active recipes of the copy, by name, to choose one for a dish or an extra
+      description: "Requires `catalog:read`."
+      responses:
+        '200':
+          description: The recipes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeCopyList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /public/dishes:
+    get:
+      tags: [public]
+      operationId: listPublicDishes
+      summary: The published and active dishes, featured first and then by name
+      description: No token. What al-vacio-web builds its menu with.
+      security: []
+      responses:
+        '200':
+          description: The menu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicDishList' }
+  /public/availability:
+    get:
+      tags: [public]
+      operationId: getPublicAvailability
+      summary: Whether each published dish is available now, by slug
+      description: No token. Small, for the page to ask often; it may be up to a minute old.
+      security: []
+      responses:
+        '200':
+          description: The availability
+          headers:
+            Cache-Control:
+              schema: { type: string }
+              description: "`max-age=60, public`"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicAvailability' }
+              example: { sanduche-de-albondigas: true, lasana-de-carne: false }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  headers:
+    Location:
+      description: Absolute URL of the new resource, with the public prefix
+      schema:
+        type: string
+        format: uri
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      description: Zero-based page number.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    BadRequest:
+      description: Invalid input (code `VALIDATION_FAILED`); `errors` lists each field
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Datos no válidos
+            status: 400
+            detail: Revisa los campos marcados.
+            instance: /api/v1/catalogo/dishes
+            code: VALIDATION_FAILED
+            errors:
+              - field: recipeId
+                message: La receta no existe o no está activa.
+    Unauthorized:
+      description: Missing or invalid token
+    Forbidden:
+      description: |
+        The token lacks the required permission. A write without any token also returns 403,
+        because CSRF protection runs before authentication for requests without a bearer token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    DishNotFound:
+      description: No dish with that id (code `DISH_NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ExtraNotFound:
+      description: No dish with that id, or the dish has no such extra (codes `DISH_NOT_FOUND`, `EXTRA_NOT_FOUND`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    UnsupportedMediaType:
+      description: The body is not JSON (code `UNSUPPORTED_MEDIA_TYPE`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Money:
+      type: string
+      pattern: '^\d{1,4}\.\d{2}$'
+      description: Dollars with two decimals, as text.
+    MoneyInput:
+      type: string
+      pattern: '^\d{1,4}(\.\d{1,2})?$'
+      description: More than 0 and up to 1000 dollars, with up to two decimals.
+    Amount:
+      type: string
+      pattern: '^\d{1,13}(\.\d{1,6})?$'
+      description: A decimal of 0 or more as text, without trailing zeros.
+    NullableAmount:
+      type: [string, 'null']
+      pattern: '^\d{1,13}(\.\d{1,6})?$'
+    VatRate:
+      type: integer
+      enum: [0, 15]
+      description: The VAT rate of the dish, in percent.
+    Name:
+      type: string
+      minLength: 1
+      maxLength: 80
+    Heating:
+      type: object
+      additionalProperties: false
+      description: How to heat it, for the web.
+      properties:
+        microwave: { type: [string, 'null'], minLength: 1, maxLength: 300 }
+        stove: { type: [string, 'null'], minLength: 1, maxLength: 300 }
+    Allergens:
+      type: array
+      maxItems: 10
+      uniqueItems: true
+      items: { type: string, minLength: 1, maxLength: 60 }
+    DishUpdate:
+      type: object
+      additionalProperties: false
+      required: [name, featured, published, active, soldOut]
+      properties:
+        name: { $ref: '#/components/schemas/Name' }
+        description: { type: [string, 'null'], minLength: 1, maxLength: 500 }
+        portionGrams:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 5000
+          description: Only when the package differs from the portion of the recipe.
+        heatingMinutes: { type: [integer, 'null'], minimum: 0, maximum: 120 }
+        heating: { $ref: '#/components/schemas/Heating' }
+        storage: { type: [string, 'null'], minLength: 1, maxLength: 300 }
+        allergens: { $ref: '#/components/schemas/Allergens' }
+        featured: { type: boolean }
+        published: { type: boolean, description: Shown on the web }
+        active: { type: boolean }
+        soldOut: { type: boolean, description: Marked sold out by hand }
+    DishCreate:
+      type: object
+      additionalProperties: false
+      required: [name, recipeId, price, vatRate]
+      properties:
+        name: { $ref: '#/components/schemas/Name' }
+        description: { type: [string, 'null'], minLength: 1, maxLength: 500 }
+        recipeId: { type: string, format: uuid }
+        price: { $ref: '#/components/schemas/MoneyInput' }
+        vatRate: { $ref: '#/components/schemas/VatRate' }
+        portionGrams: { type: [integer, 'null'], minimum: 1, maximum: 5000 }
+        heatingMinutes: { type: [integer, 'null'], minimum: 0, maximum: 120 }
+        heating: { $ref: '#/components/schemas/Heating' }
+        storage: { type: [string, 'null'], minLength: 1, maxLength: 300 }
+        allergens: { $ref: '#/components/schemas/Allergens' }
+        featured: { type: boolean, default: false }
+        published: { type: boolean, default: false }
+    PriceChange:
+      type: object
+      additionalProperties: false
+      required: [price, vatRate]
+      properties:
+        price: { $ref: '#/components/schemas/MoneyInput' }
+        vatRate: { $ref: '#/components/schemas/VatRate' }
+    Price:
+      type: object
+      additionalProperties: false
+      required: [price, vatRate, base, vat]
+      properties:
+        price: { $ref: '#/components/schemas/Money' }
+        vatRate: { $ref: '#/components/schemas/VatRate' }
+        base: { $ref: '#/components/schemas/Money' }
+        vat: { $ref: '#/components/schemas/Money' }
+    PriceHistory:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [price, vatRate, validFrom, createdBy]
+        properties:
+          price: { $ref: '#/components/schemas/Money' }
+          vatRate: { $ref: '#/components/schemas/VatRate' }
+          validFrom: { type: string, format: date-time }
+          createdBy: { type: string }
+    ExtraInput:
+      type: object
+      additionalProperties: false
+      required: [name, price, active]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        price: { $ref: '#/components/schemas/MoneyInput' }
+        recipeId: { type: [string, 'null'], format: uuid }
+        active: { type: boolean }
+    Extra:
+      type: object
+      additionalProperties: false
+      required: [id, name, price, recipeId, recipeName, active]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        price: { $ref: '#/components/schemas/Money' }
+        recipeId: { type: [string, 'null'], format: uuid }
+        recipeName: { type: [string, 'null'] }
+        active: { type: boolean }
+    MealTime:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    RecipeMode:
+      type: string
+      enum: [BATCH, TO_ORDER]
+      description: BATCH (tanda) is produced ahead and has stock; TO_ORDER (al momento) is made when served.
+    RecipeOfDish:
+      type: object
+      additionalProperties: false
+      description: What the catalog knows of the recipe, from its copy. Only for the ERP.
+      required:
+        - id
+        - name
+        - mode
+        - active
+        - portion
+        - costPerPortion
+        - minimumPrice
+        - costComplete
+        - portionsInStock
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        mode: { $ref: '#/components/schemas/RecipeMode' }
+        active: { type: boolean }
+        portion:
+          type: object
+          additionalProperties: false
+          required: [quantity, unit]
+          properties:
+            quantity: { $ref: '#/components/schemas/Amount' }
+            unit: { type: string, description: 'The base unit: g, ml or unit' }
+        costPerPortion: { $ref: '#/components/schemas/NullableAmount' }
+        minimumPrice: { $ref: '#/components/schemas/NullableAmount' }
+        costComplete: { type: boolean, description: False when an ingredient of the recipe has no cost yet }
+        portionsInStock:
+          type: [integer, 'null']
+          minimum: 0
+          description: Whole portions in inventory, for a BATCH recipe; null for TO_ORDER.
+    DishSummary:
+      type: object
+      additionalProperties: false
+      required: [id, slug, name, recipeName, mode, price, published, active, soldOut, available, belowMinimumPrice]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        name: { type: string }
+        recipeName: { type: string }
+        mode: { $ref: '#/components/schemas/RecipeMode' }
+        price: { $ref: '#/components/schemas/Price' }
+        published: { type: boolean }
+        active: { type: boolean }
+        soldOut: { type: boolean }
+        available: { type: boolean }
+        belowMinimumPrice: { type: boolean }
+    DishPage:
+      type: object
+      additionalProperties: false
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/DishSummary' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    Dish:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - slug
+        - name
+        - description
+        - recipe
+        - mealTimes
+        - portionGrams
+        - heatingMinutes
+        - heating
+        - storage
+        - allergens
+        - price
+        - extras
+        - featured
+        - published
+        - active
+        - soldOut
+        - available
+        - belowMinimumPrice
+        - createdBy
+        - createdAt
+        - updatedBy
+        - updatedAt
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string, description: 'For the URL of the dish; never changes' }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        recipe: { $ref: '#/components/schemas/RecipeOfDish' }
+        mealTimes:
+          type: array
+          description: '"Aplica para", from the recipe.'
+          items: { $ref: '#/components/schemas/MealTime' }
+        portionGrams:
+          type: [integer, 'null']
+          description: The one of the dish if it has one; otherwise the portion of the recipe in grams, if it is weighed.
+        portionGramsOverride:
+          type: [integer, 'null']
+          description: The one set on the dish, if any.
+        heatingMinutes: { type: [integer, 'null'] }
+        heating:
+          type: object
+          additionalProperties: false
+          required: [microwave, stove]
+          properties:
+            microwave: { type: [string, 'null'] }
+            stove: { type: [string, 'null'] }
+        storage: { type: [string, 'null'] }
+        allergens: { type: array, items: { type: string } }
+        price: { $ref: '#/components/schemas/Price' }
+        extras:
+          type: array
+          items: { $ref: '#/components/schemas/Extra' }
+        featured: { type: boolean }
+        published: { type: boolean }
+        active: { type: boolean }
+        soldOut: { type: boolean }
+        available: { type: boolean, description: 'Active, not sold out, its recipe active and, for BATCH, at least one portion in stock' }
+        belowMinimumPrice: { type: boolean }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedBy: { type: [string, 'null'] }
+        updatedAt: { type: [string, 'null'], format: date-time }
+    RecipeCopyList:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, name, mode, costPerPortion, minimumPrice]
+        properties:
+          id: { type: string, format: uuid }
+          name: { type: string }
+          mode: { $ref: '#/components/schemas/RecipeMode' }
+          costPerPortion: { $ref: '#/components/schemas/NullableAmount' }
+          minimumPrice: { $ref: '#/components/schemas/NullableAmount' }
+    PublicDish:
+      type: object
+      additionalProperties: false
+      required:
+        - slug
+        - name
+        - description
+        - mealTimes
+        - portionGrams
+        - heatingMinutes
+        - heating
+        - storage
+        - allergens
+        - price
+        - extras
+        - featured
+        - available
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        mealTimes: { type: array, items: { type: string }, description: 'Names of "aplica para"' }
+        portionGrams: { type: [integer, 'null'] }
+        heatingMinutes: { type: [integer, 'null'] }
+        heating:
+          type: object
+          additionalProperties: false
+          required: [microwave, stove]
+          properties:
+            microwave: { type: [string, 'null'] }
+            stove: { type: [string, 'null'] }
+        storage: { type: [string, 'null'] }
+        allergens: { type: array, items: { type: string } }
+        price: { $ref: '#/components/schemas/Money' }
+        extras:
+          type: array
+          description: Only the active ones.
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, price]
+            properties:
+              name: { type: string }
+              price: { $ref: '#/components/schemas/Money' }
+        featured: { type: boolean }
+        available: { type: boolean }
+    PublicDishList:
+      type: array
+      items: { $ref: '#/components/schemas/PublicDish' }
+    PublicAvailability:
+      type: object
+      additionalProperties: { type: boolean }
+    PageMetadata:
+      type: object
+      additionalProperties: false
+      required: [size, number, totalElements, totalPages]
+      properties:
+        size:
+          type: integer
+        number:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+    Problem:
+      type: object
+      description: Problem Details (RFC 9457) with a stable `code` and optional field errors.
+      required: [title, status]
+      properties:
+        type:
+          type: string
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          enum:
+            - VALIDATION_FAILED
+            - DISH_NOT_FOUND
+            - EXTRA_NOT_FOUND
+            - FORBIDDEN
+            - UNSUPPORTED_MEDIA_TYPE
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string

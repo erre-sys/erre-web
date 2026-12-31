@@ -18,6 +18,10 @@ export interface AppConfig {
     business: string;
     /** Public path of the recipes API (recipes, costing, batches). */
     recipes: string;
+    /** Public path of the catalog API (the dishes that are sold, their prices and extras). */
+    catalog: string;
+    /** Public path of the sales API (orders, payments, customers). */
+    sales: string;
   };
 }
 
@@ -35,7 +39,9 @@ export async function loadAppConfig(url = '/config.json'): Promise<AppConfig> {
     !config.auth.clientId ||
     !config.api?.inventory ||
     !config.api.business ||
-    !config.api.recipes
+    !config.api.recipes ||
+    !config.api.catalog ||
+    !config.api.sales
   ) {
     throw new Error(`Incomplete configuration in ${url}`);
   }
