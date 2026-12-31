@@ -29,6 +29,36 @@ const MENU: Menu = [
   },
 ];
 
+const ORDER = {
+  id: 'o1',
+  number: 7,
+  status: 'OPEN',
+  customer: null,
+  note: null,
+  lines: [
+    {
+      dishId: 'd1',
+      name: 'Lasaña',
+      quantity: 1,
+      unitPrice: '4.50',
+      vatRate: 15,
+      extras: [],
+      total: '4.50',
+    },
+  ],
+  totals: { base: '3.91', vat: '0.59', total: '4.50' },
+  payments: [],
+  paid: '0.00',
+  balance: '4.50',
+  createdBy: 'vendedor1',
+  createdAt: '2026-12-31T18:00:00Z',
+  deliveredBy: null,
+  deliveredAt: null,
+  cancelledBy: null,
+  cancelledAt: null,
+  cancelReason: null,
+};
+
 describe('CounterPage', () => {
   let http: HttpTestingController;
 
@@ -86,7 +116,9 @@ describe('CounterPage', () => {
     });
     request.flush({ id: 'o1', number: 7 });
     fixture.detectChanges();
-    http.expectOne('/api/orders/o1').flush({});
+    http.expectOne('/api/orders/o1').flush(ORDER);
+    fixture.detectChanges();
+    expect(document.body.textContent).toContain('Falta $ 4.50');
     expect(fixture.nativeElement.querySelectorAll('.line').length).toBe(0);
   });
 });
