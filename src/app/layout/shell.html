@@ -19,7 +19,6 @@
     </div>
     <div class="user">
       <erre-alert-bell />
-      <erre-settings-menu />
       <erre-user-menu />
     </div>
   </nz-header>
@@ -35,40 +34,50 @@
       (nzCollapsedChange)="collapsed.set($event)"
       class="sider"
     >
-      <ul nz-menu nzMode="inline" [nzInlineCollapsed]="collapsed()" aria-label="Menú principal">
-        @for (item of nav(); track item.label) {
-          @if (item.children) {
-            <li nz-submenu [nzTitle]="item.label" [nzIcon]="item.icon" [nzOpen]="true">
-              <ul>
-                @for (child of item.children; track child.link) {
-                  <li
-                    nz-menu-item
-                    [routerLink]="child.link"
-                    routerLinkActive
-                    #childActive="routerLinkActive"
-                    [nzSelected]="childActive.isActive"
-                  >
-                    <nz-icon [nzType]="child.icon" />
-                    <span>{{ child.label }}</span>
-                  </li>
-                }
-              </ul>
-            </li>
-          } @else {
-            <li
-              nz-menu-item
-              [routerLink]="item.link"
-              routerLinkActive
-              #active="routerLinkActive"
-              [routerLinkActiveOptions]="{ exact: true }"
-              [nzSelected]="active.isActive"
-            >
-              <nz-icon [nzType]="item.icon" />
-              <span>{{ item.label }}</span>
-            </li>
-          }
+      <div class="menus">
+        @for (section of sections(); track section.label) {
+          <ul
+            nz-menu
+            nzMode="inline"
+            [nzInlineCollapsed]="collapsed()"
+            [class.bottom]="section.bottom"
+            [attr.aria-label]="section.label"
+          >
+            @for (item of section.items; track item.label) {
+              @if (item.children) {
+                <li nz-submenu [nzTitle]="item.label" [nzIcon]="item.icon" [nzOpen]="true">
+                  <ul>
+                    @for (child of item.children; track child.link) {
+                      <li
+                        nz-menu-item
+                        [routerLink]="child.link"
+                        routerLinkActive
+                        #childActive="routerLinkActive"
+                        [nzSelected]="childActive.isActive"
+                      >
+                        <nz-icon [nzType]="child.icon" />
+                        <span>{{ child.label }}</span>
+                      </li>
+                    }
+                  </ul>
+                </li>
+              } @else {
+                <li
+                  nz-menu-item
+                  [routerLink]="item.link"
+                  routerLinkActive
+                  #active="routerLinkActive"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                  [nzSelected]="active.isActive"
+                >
+                  <nz-icon [nzType]="item.icon" />
+                  <span>{{ item.label }}</span>
+                </li>
+              }
+            }
+          </ul>
         }
-      </ul>
+      </div>
     </nz-sider>
     <nz-content class="content">
       <router-outlet />

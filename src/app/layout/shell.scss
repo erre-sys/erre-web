@@ -44,8 +44,25 @@
 }
 
 .sider {
+  position: sticky;
+  top: 64px;
+  height: calc(100vh - 64px);
+  overflow-y: auto;
   border-right: 1px solid #f0f0f0;
   padding-top: 0.5rem;
+}
+
+/* The screens on top and the configuration at the foot of the side menu, like Outline. */
+.menus {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+
+  .bottom {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    border-top: 1px solid #f0f0f0;
+  }
 }
 
 .content {
