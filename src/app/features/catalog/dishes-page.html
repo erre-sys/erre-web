@@ -1,0 +1,105 @@
+<div class="page-header">
+  <div>
+    <h1>Platos</h1>
+    <p class="subtitle">
+      Lo que se vende en el mostrador y en la web. Cada plato se hace con una receta; el precio
+      incluye IVA.
+    </p>
+  </div>
+  @if (canEdit()) {
+    <button nz-button nzType="primary" aria-label="Nuevo plato" (click)="open.set('new')">
+      <nz-icon nzType="plus" />
+      <span class="new-label">Nuevo</span>
+    </button>
+  }
+</div>
+
+<div class="toolbar">
+  <nz-input-wrapper class="search">
+    <nz-icon nzInputPrefix nzType="search" />
+    <input
+      nz-input
+      placeholder="Buscar por nombre"
+      aria-label="Buscar por nombre"
+      [(ngModel)]="text"
+      (ngModelChange)="list.search($event)"
+    />
+  </nz-input-wrapper>
+  <nz-select
+    class="filter"
+    nzPlaceHolder="Disponibilidad"
+    nzAllowClear
+    aria-label="Disponibilidad"
+    [(ngModel)]="available"
+    (ngModelChange)="list.filter({ available: $event ?? undefined })"
+  >
+    <nz-option [nzValue]="true" nzLabel="Disponibles" />
+    <nz-option [nzValue]="false" nzLabel="No disponibles" />
+  </nz-select>
+  <nz-select
+    class="filter"
+    nzPlaceHolder="En la web"
+    nzAllowClear
+    aria-label="En la web"
+    [(ngModel)]="published"
+    (ngModelChange)="list.filter({ published: $event ?? undefined })"
+  >
+    <nz-option [nzValue]="true" nzLabel="Publicados" />
+    <nz-option [nzValue]="false" nzLabel="Sin publicar" />
+  </nz-select>
+  <button nz-button nzType="default" nz-tooltip nzTooltipTitle="Recargar" (click)="list.reload()">
+    <nz-icon nzType="reload" />
+  </button>
+</div>
+
+<erre-data-table
+  [list]="list"
+  [columns]="columns()"
+  [trackBy]="id"
+  [inactive]="inactive"
+  totalLabel="platos"
+  noResult="No hay platos con esos filtros"
+>
+  <ng-template erreCell="name" let-dish>
+    <button nz-button nzType="link" class="row-link" (click)="open.set(dish.id)">
+      {{ dish.name }}
+    </button>
+  </ng-template>
+  <ng-template erreCell="recipe" let-dish>
+    {{ dish.recipeName }} <nz-tag>{{ mode(dish) }}</nz-tag>
+  </ng-template>
+  <ng-template erreCell="price" let-dish>
+    $ {{ dish.price.price }}
+    @if (dish.belowMinimumPrice) {
+      <nz-icon
+        class="below-minimum"
+        nzType="warning"
+        nz-tooltip
+        nzTooltipTitle="Por debajo del precio mínimo de la receta"
+      />
+    }
+  </ng-template>
+  <ng-template erreCell="available" let-dish>
+    @if (dish.available) {
+      <nz-tag nzColor="green">Disponible</nz-tag>
+    } @else if (dish.soldOut) {
+      <nz-tag nzColor="red">Agotado</nz-tag>
+    } @else {
+      <nz-tag nzColor="orange">Sin existencias</nz-tag>
+    }
+  </ng-template>
+  <ng-template erreCell="published" let-dish>
+    @if (dish.published) {
+      <nz-tag nzColor="blue">Publicado</nz-tag>
+    } @else {
+      <nz-tag>Sin publicar</nz-tag>
+    }
+  </ng-template>
+</erre-data-table>
+
+<erre-dish-drawer
+  [dishId]="open()"
+  [canEdit]="canEdit()"
+  (changed)="changed()"
+  (closed)="open.set(null)"
+/>

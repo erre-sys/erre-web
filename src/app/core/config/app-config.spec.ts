@@ -17,6 +17,8 @@ describe('loadAppConfig', () => {
         inventory: '/api/v1/inventario',
         business: '/api/v1/negocio',
         recipes: '/api/v1/recetas',
+        catalog: '/api/v1/catalogo',
+        sales: '/api/v1/ventas',
       },
     };
     respond(200, config);

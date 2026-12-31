@@ -1,0 +1,358 @@
+<nz-drawer [nzVisible]="visible()" [nzTitle]="title()" [nzWidth]="720" (nzOnClose)="closed.emit()">
+  <ng-container *nzDrawerContent>
+    @if (error()) {
+      <nz-alert class="form-alert" nzType="error" nzShowIcon [nzMessage]="error()" />
+    }
+
+    @if (dish(); as current) {
+      <div class="summary">
+        <div>
+          <span class="label">Receta</span>
+          <strong>{{ current.recipe.name }}</strong>
+          <nz-tag>{{ modes[current.recipe.mode] }}</nz-tag>
+        </div>
+        <div>
+          <span class="label">Disponible</span>
+          @if (current.available) {
+            <nz-tag nzColor="green">Sí</nz-tag>
+          } @else {
+            <nz-tag nzColor="orange">No</nz-tag>
+          }
+          @if (current.recipe.portionsInStock !== null) {
+            <span class="hint">{{ current.recipe.portionsInStock }} porciones en inventario</span>
+          }
+        </div>
+        <div>
+          <span class="label">"Aplica para"</span>
+          @for (mealTime of current.mealTimes; track mealTime.id) {
+            <nz-tag>{{ mealTime.name }}</nz-tag>
+          } @empty {
+            <span class="hint">Se define en la receta</span>
+          }
+        </div>
+      </div>
+    }
+
+    <form nz-form nzLayout="vertical" [formGroup]="form" (ngSubmit)="save()">
+      <nz-form-item>
+        <nz-form-label nzRequired nzFor="dish-name">Nombre</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('name') ? 'error' : ''"
+          [nzErrorTip]="message('name')"
+          nzExtra="El que ve el cliente. El enlace de la web no cambia aunque lo renombres."
+        >
+          <input nz-input id="dish-name" formControlName="name" autocomplete="off" />
+        </nz-form-control>
+      </nz-form-item>
+
+      @if (creating()) {
+        <nz-form-item>
+          <nz-form-label nzRequired nzFor="dish-recipe">Receta</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('recipeId') ? 'error' : ''"
+            [nzErrorTip]="message('recipeId')"
+            nzExtra="De qué está hecho. Lo que se revende tal cual lleva una receta de 1 unidad."
+          >
+            <nz-select
+              nzId="dish-recipe"
+              formControlName="recipeId"
+              nzShowSearch
+              nzPlaceHolder="Elige una receta"
+            >
+              @for (recipe of recipes(); track recipe.id) {
+                <nz-option
+                  [nzValue]="recipe.id"
+                  [nzLabel]="recipe.name + ' · ' + modes[recipe.mode]"
+                />
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+        <div class="row">
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="dish-price">Precio con IVA</nz-form-label>
+            <nz-form-control
+              [nzValidateStatus]="message('price') ? 'error' : ''"
+              [nzErrorTip]="message('price')"
+            >
+              <input nz-input id="dish-price" formControlName="price" inputmode="decimal" />
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzRequired nzFor="dish-vat">IVA</nz-form-label>
+            <nz-form-control>
+              <nz-select nzId="dish-vat" formControlName="vatRate">
+                @for (rate of vatRates; track rate) {
+                  <nz-option [nzValue]="rate" [nzLabel]="rate + ' %'" />
+                }
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+        @if (chosenRecipe(); as recipe) {
+          <p class="hint">
+            Costo por porción: {{ recipe.costPerPortion ?? 'sin costo' }} · Precio mínimo:
+            {{ recipe.minimumPrice ?? 'sin costo' }}
+          </p>
+        }
+      }
+
+      <nz-form-item>
+        <nz-form-label nzFor="dish-description">Descripción</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('description') ? 'error' : ''"
+          [nzErrorTip]="message('description')"
+        >
+          <textarea
+            nz-input
+            id="dish-description"
+            formControlName="description"
+            rows="2"
+          ></textarea>
+        </nz-form-control>
+      </nz-form-item>
+
+      <div class="row">
+        <nz-form-item>
+          <nz-form-label nzFor="dish-portion">Porción (g)</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('portionGrams') ? 'error' : ''"
+            [nzErrorTip]="message('portionGrams')"
+            [nzExtra]="
+              dish()?.portionGrams ? 'Vacío: la de la receta (' + dish()?.portionGrams + ' g)' : ''
+            "
+          >
+            <input
+              nz-input
+              id="dish-portion"
+              type="number"
+              formControlName="portionGrams"
+              inputmode="numeric"
+            />
+          </nz-form-control>
+        </nz-form-item>
+        <nz-form-item>
+          <nz-form-label nzFor="dish-minutes">Minutos de calentado</nz-form-label>
+          <nz-form-control
+            [nzValidateStatus]="message('heatingMinutes') ? 'error' : ''"
+            [nzErrorTip]="message('heatingMinutes')"
+          >
+            <input
+              nz-input
+              id="dish-minutes"
+              type="number"
+              formControlName="heatingMinutes"
+              inputmode="numeric"
+            />
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      <nz-form-item>
+        <nz-form-label nzFor="dish-microwave">Calentar en microondas</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('microwave') ? 'error' : ''"
+          [nzErrorTip]="message('microwave')"
+        >
+          <input nz-input id="dish-microwave" formControlName="microwave" />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label nzFor="dish-stove">Calentar en sartén u olla</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('stove') ? 'error' : ''"
+          [nzErrorTip]="message('stove')"
+        >
+          <input nz-input id="dish-stove" formControlName="stove" />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label nzFor="dish-storage">Conservación</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('storage') ? 'error' : ''"
+          [nzErrorTip]="message('storage')"
+        >
+          <input
+            nz-input
+            id="dish-storage"
+            formControlName="storage"
+            placeholder="Ej.: congelado, dura 90 días a -18 °C"
+          />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label nzFor="dish-allergens">Alérgenos</nz-form-label>
+        <nz-form-control
+          [nzValidateStatus]="message('allergens') ? 'error' : ''"
+          [nzErrorTip]="message('allergens')"
+          nzExtra="Escribe y presiona Enter. Hasta 10."
+        >
+          <nz-select
+            nzId="dish-allergens"
+            nzMode="tags"
+            formControlName="allergens"
+            nzPlaceHolder="Ej.: Gluten, Huevo, Lácteos"
+          />
+        </nz-form-control>
+      </nz-form-item>
+
+      <div class="switches">
+        <span class="switch"
+          ><nz-switch nzSize="small" id="dish-published" formControlName="published" />
+          <label for="dish-published">Publicado en la web</label></span
+        >
+        <span class="switch"
+          ><nz-switch nzSize="small" id="dish-featured" formControlName="featured" />
+          <label for="dish-featured">Destacado en la portada</label></span
+        >
+        @if (!creating()) {
+          <span class="switch"
+            ><nz-switch nzSize="small" id="dish-soldOut" formControlName="soldOut" />
+            <label for="dish-soldOut">Agotado a mano</label></span
+          >
+          <span class="switch"
+            ><nz-switch nzSize="small" id="dish-active" formControlName="active" />
+            <label for="dish-active">Activo</label></span
+          >
+        }
+      </div>
+
+      @if (canEdit()) {
+        <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
+          {{ creating() ? 'Crear plato' : 'Guardar cambios' }}
+        </button>
+      }
+    </form>
+
+    @if (dish(); as current) {
+      <nz-divider nzText="Precio" nzOrientation="left" />
+      <div class="price">
+        <div>
+          <span class="big">$ {{ current.price.price }}</span>
+          <span class="hint"
+            >Base $ {{ current.price.base }} + IVA {{ current.price.vatRate }} % $
+            {{ current.price.vat }}</span
+          >
+        </div>
+        <div class="hint">
+          Costo por porción: {{ current.recipe.costPerPortion ?? 'sin costo' }} · Precio mínimo:
+          {{ current.recipe.minimumPrice ?? 'sin costo' }}
+          @if (!current.recipe.costComplete) {
+            · <nz-tag nzColor="orange">Costo incompleto</nz-tag>
+          }
+        </div>
+        @if (current.belowMinimumPrice) {
+          <nz-alert
+            nzType="warning"
+            nzShowIcon
+            nzMessage="El precio está por debajo del precio mínimo de la receta."
+          />
+        }
+      </div>
+      @if (canEdit()) {
+        <form
+          nz-form
+          nzLayout="inline"
+          class="price-form"
+          [formGroup]="priceForm"
+          (ngSubmit)="changePrice()"
+        >
+          <nz-form-item>
+            <nz-form-control
+              [nzValidateStatus]="priceMessage('price') ? 'error' : ''"
+              [nzErrorTip]="priceMessage('price')"
+            >
+              <input
+                nz-input
+                formControlName="price"
+                inputmode="decimal"
+                aria-label="Nuevo precio con IVA"
+              />
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-select formControlName="vatRate" aria-label="IVA">
+              @for (rate of vatRates; track rate) {
+                <nz-option [nzValue]="rate" [nzLabel]="rate + ' %'" />
+              }
+            </nz-select>
+          </nz-form-item>
+          <button nz-button type="submit" [nzLoading]="saving()">Cambiar precio</button>
+        </form>
+      }
+      @if (prices().length > 1) {
+        <ul class="history">
+          @for (point of prices(); track point.validFrom) {
+            <li>
+              $ {{ point.price }} ({{ point.vatRate }} %) · desde
+              {{ point.validFrom.slice(0, 10) }} · {{ point.createdBy }}
+            </li>
+          }
+        </ul>
+      }
+
+      <nz-divider nzText="Extras" nzOrientation="left" />
+      <ul class="extras">
+        @for (extra of current.extras; track extra.id) {
+          <li [class.off]="!extra.active">
+            <span>{{ extra.name }}</span>
+            <span>$ {{ extra.price }}</span>
+            <span class="hint">{{ extra.recipeName ?? 'Sin receta' }}</span>
+            @if (canEdit()) {
+              <nz-switch
+                nzSize="small"
+                [ngModel]="extra.active"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="toggleExtra(extra)"
+                [attr.aria-label]="'Activar ' + extra.name"
+              />
+            }
+          </li>
+        } @empty {
+          <li class="hint">Sin extras.</li>
+        }
+      </ul>
+      @if (canEdit()) {
+        <form nz-form nzLayout="vertical" [formGroup]="extraForm" (ngSubmit)="addExtra()">
+          <div class="row">
+            <nz-form-item>
+              <nz-form-label nzRequired nzFor="extra-name">Extra</nz-form-label>
+              <nz-form-control
+                [nzValidateStatus]="extraMessage('name') ? 'error' : ''"
+                [nzErrorTip]="extraMessage('name')"
+              >
+                <input nz-input id="extra-name" formControlName="name" placeholder="Doble queso" />
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-label nzRequired nzFor="extra-price">Precio con IVA</nz-form-label>
+              <nz-form-control
+                [nzValidateStatus]="extraMessage('price') ? 'error' : ''"
+                [nzErrorTip]="extraMessage('price')"
+              >
+                <input nz-input id="extra-price" formControlName="price" inputmode="decimal" />
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+          <nz-form-item>
+            <nz-form-label nzFor="extra-recipe">Receta (opcional)</nz-form-label>
+            <nz-form-control nzExtra="Con receta, vender el extra gasta sus ingredientes.">
+              <nz-select
+                nzId="extra-recipe"
+                formControlName="recipeId"
+                nzAllowClear
+                nzShowSearch
+                nzPlaceHolder="Sin receta"
+              >
+                @for (recipe of recipes(); track recipe.id) {
+                  <nz-option [nzValue]="recipe.id" [nzLabel]="recipe.name" />
+                }
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+          <button nz-button type="submit" [nzLoading]="saving()">Agregar extra</button>
+        </form>
+      }
+    }
+  </ng-container>
+</nz-drawer>

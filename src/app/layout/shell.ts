@@ -49,6 +49,20 @@ export class Shell {
   private readonly allNav: NavItem[] = [
     { label: 'Inicio', icon: 'home', link: '/' },
     {
+      label: 'Ventas',
+      icon: 'dollar',
+      children: [
+        { label: 'Mostrador', icon: 'shop', link: '/ventas/mostrador' },
+        { label: 'Pedidos', icon: 'profile', link: '/ventas/pedidos' },
+        { label: 'Clientes', icon: 'team', link: '/ventas/clientes' },
+      ],
+    },
+    {
+      label: 'Catálogo',
+      icon: 'appstore',
+      children: [{ label: 'Platos', icon: 'coffee', link: '/catalogo/platos' }],
+    },
+    {
       label: 'Inventario',
       icon: 'inbox',
       children: [

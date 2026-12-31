@@ -1,0 +1,51 @@
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.hint {
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.45));
+}
+
+.lines,
+.payments {
+  list-style: none;
+  padding: 0;
+}
+
+.lines li,
+.payments li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 4px 0;
+}
+
+.totals {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.big {
+  font-size: 1.4em;
+  font-weight: 600;
+}
+
+.owes {
+  color: var(--ant-color-error, #cf1322);
+  font-weight: 600;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.actions {
+  margin-bottom: 16px;
+}
