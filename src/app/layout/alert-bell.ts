@@ -5,38 +5,8 @@ import { NzBadgeModule } from 'ng-zorro-antd/badge';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzPopoverModule } from 'ng-zorro-antd/popover';
-import {
-  Observable,
-  catchError,
-  filter,
-  forkJoin,
-  interval,
-  map,
-  merge,
-  of,
-  startWith,
-  switchMap,
-} from 'rxjs';
-import { Alert as InventoryAlert } from '../api/generated/inventory';
-import { Alert as RecipesAlert } from '../api/generated/recipes';
-import { LotsApi } from '../api/inventory/lots-api';
-import { BatchesApi } from '../api/recipes/batches-api';
-
-/** An alert of inventory or of recipes: both services answer the same shape. */
-type Alert = InventoryAlert | RecipesAlert;
-
-/** Where each alert takes, to look at what it is about. */
-const TARGETS: Record<Alert['kind'], { path: string; query?: Record<string, string> }> = {
-  LOT_EXPIRED: { path: '/inventario/vencimientos', query: { vencen: '0' } },
-  LOT_EXPIRING: { path: '/inventario/vencimientos', query: { vencen: '7' } },
-  LOW_STOCK: { path: '/inventario/existencias', query: { bajo: '1' } },
-  PURCHASE_OVERDUE: { path: '/inventario/compras', query: { pago: 'vencidas' } },
-  PURCHASE_DUE: { path: '/inventario/compras', query: { pago: 'por-pagar' } },
-  BATCH_REJECTED: { path: '/recetas/tandas', query: { estado: 'REJECTED' } },
-  BATCH_PENDING: { path: '/recetas/tandas', query: { estado: 'PENDING' } },
-};
-
-const SEVERITY_ORDER: Record<Alert['severity'], number> = { DANGER: 0, WARNING: 1 };
+import { filter, interval, merge, startWith, switchMap } from 'rxjs';
+import { Alert, AlertsService } from '../core/alerts/alerts.service';
 
 /** Every how long the bell asks again, besides on each navigation. */
 const EVERY = 5 * 60_000;
@@ -132,8 +102,7 @@ const EVERY = 5 * 60_000;
   `,
 })
 export class AlertBell {
-  private readonly inventory = inject(LotsApi);
-  private readonly recipes = inject(BatchesApi);
+  private readonly alertsService = inject(AlertsService);
   private readonly router = inject(Router);
 
   protected readonly alerts = signal<Alert[]>([]);
@@ -145,7 +114,7 @@ export class AlertBell {
     merge(interval(EVERY), navigations)
       .pipe(
         startWith(null),
-        switchMap(() => this.all()),
+        switchMap(() => this.alertsService.all()),
         takeUntilDestroyed(inject(DestroyRef)),
       )
       .subscribe((alerts) => {
@@ -157,27 +126,8 @@ export class AlertBell {
       });
   }
 
-  /**
-   * The alerts of both services, the most urgent first. If one does not answer, the bell shows the
-   * other's; if neither answers, it keeps what it had.
-   */
-  private all(): Observable<Alert[] | null> {
-    const ask = (alerts: Observable<Alert[]>) =>
-      alerts.pipe(catchError(() => of<Alert[] | null>(null)));
-    return forkJoin([ask(this.inventory.alerts()), ask(this.recipes.alerts())]).pipe(
-      map(([inventory, recipes]) =>
-        inventory || recipes
-          ? [...(inventory ?? []), ...(recipes ?? [])].sort(
-              (a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity],
-            )
-          : null,
-      ),
-    );
-  }
-
   protected go(alert: Alert): void {
     this.open = false;
-    const target = TARGETS[alert.kind];
-    void this.router.navigate([target.path], { queryParams: target.query });
+    this.alertsService.go(alert);
   }
 }

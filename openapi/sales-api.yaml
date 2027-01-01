@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: erre ventas API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contract of the ventas service (contract-first: the code and the clients follow this file).
     Orders taken at the counter, their payments with several methods (only recorded: there is no
@@ -23,7 +23,7 @@ servers:
   - url: /api/v1/ventas
     description: |
       Public path. The Ingress strips this prefix (Traefik StripPrefix), so the service itself
-      serves `/orders`, `/customers` and `/menu`.
+      serves `/orders`, `/customers`, `/menu` and `/summary`.
 security:
   - bearerAuth: []
 tags:
@@ -36,6 +36,10 @@ tags:
       pay is a fiado of its customer.
   - name: customers
     description: Who buys, and what they owe.
+  - name: summary
+    description: |
+      What a day of the counter sold, collected and gave on credit. A day runs from 00:00 to 00:00
+      in the time zone of the business (America/Guayaquil), not in UTC.
 paths:
   /menu:
     get:
@@ -229,6 +233,31 @@ paths:
         '404': { $ref: '#/components/responses/OrderNotFound' }
         '409': { $ref: '#/components/responses/OrderNotOpen' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /summary:
+    get:
+      tags: [summary]
+      operationId: getDaySummary
+      summary: What a day sold, collected by method and gave on credit
+      description: |
+        Requires `sales:summary` (CAJERO and ADMIN: it is the money of the counter).
+        - `sold` and `orders`: the orders delivered that day, whenever they were taken.
+        - `collected` and `byMethod`: the payments received that day; they include payments of fiados
+          of other days, because that money also entered the counter.
+        - `credit`: what the orders delivered that day still owed when they were delivered.
+      parameters:
+        - name: date
+          in: query
+          description: The day (`2027-01-01`); today in the time zone of the business if missing.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: The summary of the day
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DaySummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /customers:
     get:
       tags: [customers]
@@ -637,6 +666,30 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Customer' }
         page: { $ref: '#/components/schemas/PageMetadata' }
+    DaySummary:
+      type: object
+      additionalProperties: false
+      required: [date, sold, orders, averageTicket, collected, byMethod, credit]
+      properties:
+        date: { type: string, format: date }
+        sold: { $ref: '#/components/schemas/Money' }
+        orders: { type: integer, minimum: 0, description: Orders delivered that day. }
+        averageTicket:
+          $ref: '#/components/schemas/Money'
+          description: sold / orders; "0.00" without orders.
+        collected: { $ref: '#/components/schemas/Money' }
+        byMethod:
+          type: array
+          description: Every method, in the order CASH, TRANSFER, CARD, even without payments.
+          items:
+            type: object
+            additionalProperties: false
+            required: [method, amount, payments]
+            properties:
+              method: { $ref: '#/components/schemas/PaymentMethod' }
+              amount: { $ref: '#/components/schemas/Money' }
+              payments: { type: integer, minimum: 0 }
+        credit: { $ref: '#/components/schemas/Money' }
     PageMetadata:
       type: object
       additionalProperties: false
