@@ -1,2 +1,178 @@
-<h1>Hola, {{ auth.username() }}</h1>
-<p class="subtitle">Elige en el menú lo que quieres trabajar.</p>
+<header class="greeting">
+  <div>
+    <h1>{{ greeting }}, {{ name() }}</h1>
+    <p class="subtitle">
+      <span class="today">{{ today }}</span> · {{ businessName() }}
+    </p>
+  </div>
+  <nav class="actions" aria-label="Accesos rápidos">
+    @for (action of actions; track action.link) {
+      <a nz-button [routerLink]="action.link">
+        <nz-icon [nzType]="action.icon" />
+        {{ action.label }}
+      </a>
+    }
+  </nav>
+</header>
+
+@if (handlesMoney) {
+  <section class="figures" aria-label="Cifras del día">
+    @if (summary.value(); as day) {
+      <div class="figure">
+        <span class="label">Vendido hoy</span>
+        <span class="value">$ {{ day.sold }}</span>
+      </div>
+      <div class="figure">
+        <span class="label">Pedidos entregados</span>
+        <span class="value">{{ day.orders }}</span>
+      </div>
+      <div class="figure">
+        <span class="label">Ticket promedio</span>
+        <span class="value">$ {{ day.averageTicket }}</span>
+      </div>
+      <div class="figure">
+        <span class="label">Cobrado</span>
+        <span class="value">$ {{ day.collected }}</span>
+        <span class="hint">
+          @for (method of day.byMethod; track method.method; let last = $last) {
+            {{ methodLabels[method.method] }} $ {{ method.amount }}{{ last ? '' : ' · ' }}
+          }
+        </span>
+      </div>
+      <div class="figure">
+        <span class="label">Fiado hoy</span>
+        <span class="value" [class.owes]="day.credit !== '0.00'">$ {{ day.credit }}</span>
+      </div>
+    } @else if (summary.failed()) {
+      <p class="error" role="alert">No se pudieron cargar las cifras del día.</p>
+    } @else {
+      <p class="hint">Cargando las cifras del día…</p>
+    }
+  </section>
+}
+
+<section class="cards">
+  <nz-card [nzTitle]="openTitle" nzSize="small">
+    <ng-template #openTitle><nz-icon nzType="profile" /> Por entregar</ng-template>
+    @if (open.value(); as page) {
+      @if (page.content.length === 0) {
+        <p class="hint">No hay pedidos abiertos.</p>
+      } @else {
+        <ul class="rows">
+          @for (order of page.content; track order.id) {
+            <li>
+              <button type="button" class="row" (click)="orderId.set(order.id)">
+                <span>#{{ order.number }} · {{ order.customerName ?? 'Sin cliente' }}</span>
+                @if (order.balance === '0.00') {
+                  <span class="paid">Pagado</span>
+                } @else {
+                  <span>Falta $ {{ order.balance }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+        @if (page.page.totalElements > rows) {
+          <a class="more" routerLink="/ventas/pedidos">
+            Ver los {{ page.page.totalElements }} pedidos abiertos
+          </a>
+        }
+      }
+    } @else if (open.failed()) {
+      <p class="error" role="alert">No se pudieron cargar los pedidos.</p>
+    }
+  </nz-card>
+
+  <nz-card [nzTitle]="readyTitle" nzSize="small">
+    <ng-template #readyTitle><nz-icon nzType="coffee" /> Listo para servir</ng-template>
+    @if (menu.value()) {
+      <ul class="rows">
+        @for (dish of ready().slice(0, rows); track dish.dishId) {
+          <li class="row static">
+            <span>{{ dish.name }}</span>
+            <span [class.low]="(dish.portionsInStock ?? 0) <= 2">
+              {{ dish.portionsInStock }} {{ dish.portionsInStock === 1 ? 'porción' : 'porciones' }}
+            </span>
+          </li>
+        }
+        @for (dish of soldOut().slice(0, rows); track dish.dishId) {
+          <li class="row static">
+            <span>{{ dish.name }}</span>
+            <span class="danger">Agotado</span>
+          </li>
+        }
+      </ul>
+      @if (toOrder() > 0) {
+        <p class="hint">
+          {{ toOrder() }} {{ toOrder() === 1 ? 'plato' : 'platos' }} al momento disponibles.
+        </p>
+      }
+      @if (ready().length === 0 && soldOut().length === 0 && toOrder() === 0) {
+        <p class="hint">No hay platos en el menú.</p>
+      }
+      <a class="more" routerLink="/ventas/mostrador">Ir al mostrador</a>
+    } @else if (menu.failed()) {
+      <p class="error" role="alert">No se pudo cargar el menú.</p>
+    }
+  </nz-card>
+
+  @if (isAdmin) {
+    <nz-card [nzTitle]="alertsTitle" nzSize="small">
+      <ng-template #alertsTitle><nz-icon nzType="warning" /> Necesita atención</ng-template>
+      @if (alerts.value(); as list) {
+        @if (list.length === 0) {
+          <p class="hint">Nada pendiente por ahora.</p>
+        } @else {
+          <ul class="rows">
+            @for (alert of list.slice(0, rows); track alert.kind) {
+              <li>
+                <button type="button" class="row" (click)="go(alert)">
+                  <span
+                    [class.danger]="alert.severity === 'DANGER'"
+                    [class.warning]="alert.severity === 'WARNING'"
+                  >
+                    {{ alert.title }}
+                  </span>
+                  <span class="hint">{{ alert.detail }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      } @else if (alerts.failed()) {
+        <p class="error" role="alert">No se pudieron cargar los avisos.</p>
+      }
+    </nz-card>
+  }
+
+  @if (handlesMoney) {
+    <nz-card [nzTitle]="debtorsTitle" nzSize="small">
+      <ng-template #debtorsTitle><nz-icon nzType="wallet" /> Fiados por cobrar</ng-template>
+      @if (debtors.value(); as page) {
+        @if (page.content.length === 0) {
+          <p class="hint">Nadie debe.</p>
+        } @else {
+          <ul class="rows">
+            @for (customer of page.content; track customer.id) {
+              <li class="row static">
+                <span>{{ customer.name }}</span>
+                <span class="owes">$ {{ customer.balance }}</span>
+              </li>
+            }
+          </ul>
+        }
+        <a class="more" routerLink="/ventas/clientes">
+          @if (page.page.totalElements > rows) {
+            Ver los {{ page.page.totalElements }} clientes que deben
+          } @else {
+            Ver clientes
+          }
+        </a>
+      } @else if (debtors.failed()) {
+        <p class="error" role="alert">No se pudieron cargar los fiados.</p>
+      }
+    </nz-card>
+  }
+</section>
+
+<erre-order-drawer [orderId]="orderId()" (changed)="refresh()" (closed)="orderId.set(null)" />
